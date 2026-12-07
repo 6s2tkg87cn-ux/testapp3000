@@ -868,6 +868,7 @@ body.present .stage{position:fixed;inset:0;border:0;border-radius:0;min-height:0
         <button class="chipt" id="accBtn" aria-pressed="true">Begleitung</button>
       </div>
     </div>
+    <div class="group" id="simpGroup" hidden><span class="lbl">Akkorde</span><button class="chipt" id="simpBtn" aria-pressed="false" title="Nur Dur- und Moll-Akkorde: ohne 7, maj7 und anderen Basston">Vereinfachen</button></div>
     <div class="group" id="bQuickGroup" hidden><span class="lbl">Muster</span><button class="btn small" id="bQuick" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.3 1.3l3.4 3.4-8.5 8.5H2.8V9.8z"/></svg><span id="bQuickT">Muster</span></button></div>
     <div class="group" id="pianoGroup" hidden><span class="lbl">Ansicht</span><div class="row"><button class="chipt" id="pvLane" aria-pressed="false" title="Alte Ansicht mit Laufband statt großer Klaviatur">Laufband</button><button class="chipt" id="pvFing" aria-pressed="true" title="Fingersatz auf den Tasten">Fingersatz</button><button class="chipt" id="pvEasy" aria-pressed="false" title="Ein Akkord pro Takt, links nur der Grundton">Leicht</button></div></div>
     <div class="group" id="mixGroup"><span class="lbl">Lautstärke</span><button class="btn small" id="mixBtn" title="Mischpult" aria-label="Mischpult"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h1.6v6.2a2 2 0 010 3.6v3.2H3v-3.2a2 2 0 010-3.6zM7.2 1.5h1.6v2.2a2 2 0 010 3.6v7.2H7.2V7.3a2 2 0 010-3.6zM11.4 1.5H13v8.2a2 2 0 010 3.6v1.2h-1.6v-1.2a2 2 0 010-3.6z"/></svg>Mischpult</button></div>
@@ -1175,6 +1176,17 @@ const $=id=>document.getElementById(id);
 const cv=$('cv'), g=cv.getContext('2d'), stage=$('stage');
 const P=s=>s.split('');
 const hasBass=c=>c.bass!=null&&c.bass!==c.pc;
+/* „Vereinfachen“ (Gitarre, Ukulele, Klavierbegleitung): nur Dur- und Moll-Grundakkorde – aus G7 wird G, aus Am7 wird Am,
+   aus C/G wird C. Gilt beim Spielen für das eigene Instrument und die Band; das Lied selbst bleibt unverändert. */
+const SIMP_KEY='bandlauf-einfach', SIMP_INST=['guitar','uke','piano']; let chordSimple=false;
+try{ chordSimple=localStorage.getItem(SIMP_KEY)==='1'; }catch(e){}
+function simpOn(){ return chordSimple&&!!INST&&SIMP_INST.includes(INST.id); }
+function simpChord(c){
+  if(!c||!simpOn()) return c;
+  const t=TYPES[c.type]&&TYPES[c.type].minor?'min':'maj';
+  if(c.type===t&&!hasBass(c)) return c;
+  const o={...c,type:t}; delete o.bass; return o;
+}
 /* Basston nach Schrägstrich: Kreuz-Tonarten mit #, sonst mit b (D/F#, E/G#, F/C, am/G) */
 function bassName(c){ const key=TYPES[c.type].minor?mod12(c.pc+3):c.pc; return ([7,2,9,4,11,6,1].includes(key)?SHARPN:FLATB)[c.bass]; }
 const chordLabel=c=>(TYPES[c.type].minor?PCM:c.type==='dom'?PCN7:PCN)[c.pc]+TYPES[c.type].suf+(hasBass(c)?'/'+bassName(c):'');
@@ -1334,6 +1346,11 @@ function stopScheduled(){
 /* ---------- Mischpult: jede Stimme läuft über einen eigenen Lautstärkeregler ---------- */
 const MIX_KEY='bandlauf-mix'; let mixVol={}, mixBus={}, curOut=null;
 try{ const o=JSON.parse(localStorage.getItem(MIX_KEY)||'{}'); if(o&&typeof o==='object'&&!Array.isArray(o)) for(const [k,v] of Object.entries(o).slice(0,40)) if(/^[a-z:]{2,16}$/.test(k)&&Number.isFinite(v)) mixVol[k]=Math.max(0,Math.min(1.5,v)); }catch(e){}
+/* Gitarre und Ukulele der Band sind jetzt von sich aus leiser (× 0,4). Wer sie schon heruntergeregelt hatte,
+   behält dieselbe Lautstärke: der gespeicherte Regler wird einmalig umgerechnet. */
+try{ if(localStorage.getItem(MIX_KEY+'-v')!=='2'){ let ch=false;
+  for(const k of ['gtr','uke']) if(Number.isFinite(mixVol[k])&&mixVol[k]<1){ mixVol[k]=Math.min(1.5,Math.round(mixVol[k]/0.4*20)/20); ch=true; }
+  if(ch) localStorage.setItem(MIX_KEY,JSON.stringify(mixVol)); localStorage.setItem(MIX_KEY+'-v','2'); } }catch(e){}
 const mixKey=ch=>ch==='inst'&&INST?'inst:'+INST.id:ch;
 function mixGet(ch){ const v=mixVol[mixKey(ch)]; return v==null?1:v; }
 function bus(ch){ if(!ac) return master; let b=mixBus[ch]; if(!b||b.context!==ac){ b=ac.createGain(); b.gain.value=mixGet(ch); b.connect(master); mixBus[ch]=b; } return b; }
@@ -1747,7 +1764,7 @@ function grooveFrame(gv,n,perBar){
   // 6/8: Das Tempo zählt punktierte Viertel (3 Achtel), sonst Viertel (2 Achtel)
   const cmp=!!gv.compound&&n===6, st=(cmp?20:30)/gv.bpm, bar=st*n, beat=st*(cmp?3:2);
   const drums=[], timeline=[], segs=[], secs=[];
-  const chs=normalize(gv.chords);
+  const chs=normalize(gv.chords).map(simpChord);
   let s=0;
   for(let r=0;r<gv.reps;r++) for(const c of chs){ const len=c.beats?Math.max(1,Math.round(c.beats*2)):n; segs.push({c,s0:s,s1:s+len}); s+=len; }
   const total=s, rock=gv.drums==='rock';
@@ -2377,11 +2394,12 @@ const PIANO={
       if(G.rf){ for(const x of G.rf) if(x.i>=i0&&x.i<i1) items.push({kind:'note',hand:x.hand,midi:x.midi,start:t+x.i*st,end:t+(x.i+x.len*0.92)*st,vel:x.hand==='L'?(x.i%2?0.6:0.75):(x.i%2?0.65:0.8)}); bassHits(acc,c,t,st,n,i0,i1); return; }
       // „Leicht“: ein Akkord pro Takt, links nur der Grundton (nur wenn man selbst Klavier spielt)
       if(pianoEasy&&INST===PIANO) G={...G,rh:G.rh.map((x,i)=>i===0?'A':'-'),lh:G.lh.map((x,i)=>i===0?'1':'-')};
-      const third=TYPES[c.type].third, ivs=TYPES[c.type].iv;
-      const reg=gv.reg||'mid', v=gv.voicing==='near'?nearVoicing(c.pc,ivs,prev,REG_MID[reg]):ivs.map(i=>(reg==='low'?48:reg==='high'?72:60)+c.pc+i);
+      // Vierklänge (7, maj7, m7): rechts nur drei Töne – Terz, Quinte, Septime. Den Grundton spielt die linke Hand.
+      const third=TYPES[c.type].third, ivs=TYPES[c.type].iv, rIv=ivs.length>3?ivs.filter(i=>i!==0):ivs;
+      const reg=gv.reg||'mid', v=gv.voicing==='near'?nearVoicing(c.pc,rIv,prev,REG_MID[reg]):rIv.map(i=>(reg==='low'?48:reg==='high'?72:60)+c.pc+i);
       prev=v;
       const lab=chordLabel(c);
-      let r=v.find(x=>mod12(x-c.pc)===0)??v[0];
+      let r=v.find(x=>mod12(x-c.pc)===0)??(v[0]-mod12(v[0]-c.pc));
       let R={'A':v,'1':[r],'3':[v.find(x=>mod12(x-c.pc)===third)],'5':[v.find(x=>mod12(x-c.pc)===7)],'8':[r+12]};
       // Gebrochene Akkorde (ohne ganzen Akkord im Muster) in Grundstellung: Grundton, Terz, Quinte, Oktave liegen in einer Hand
       if(gv.voicing==='near'&&!G.rh.slice(i0,i1).includes('A')){ const r0=c.pc+12*Math.round((REG_MID[reg]-5-c.pc)/12); r=r0; R={'A':v,'1':[r0],'3':[r0+third],'5':[r0+7],'8':[r0+12]}; }
@@ -4195,7 +4213,7 @@ function liedGv(S){
   if(INST.lyrics||INST===MELODY){ const gt=liedPart(S,GUITAR,chords,n).gv, bs=liedPart(S,BASS,chords,n).gv;
     return {gv:{bpm:S.bpm,reps:1,drums:gt.drums,drumsOn:gt.drumsOn,padOn:true,chords,n,compound:S.meter===6,gtr:gt,bas:bs},level:4}; }
   const {gv:gv0,pt}=liedPart(S,INST,chords,n);
-  const seen=new Set(); let lv=pt.l||1; chords.forEach(c=>{ const k=c.pc+c.type; if(seen.has(k)) return; seen.add(k); lv=Math.max(lv,chordLevel(c)); });
+  const seen=new Set(); let lv=pt.l||1; chords.forEach(c0=>{ const c=simpChord(c0), k=c.pc+c.type; if(seen.has(k)) return; seen.add(k); lv=Math.max(lv,chordLevel(c)); });
   return {gv:gv0,level:Math.min(3,lv)};
 }
 /* Zeitpunkte jedes Akkords für die Textanzeige */
@@ -5429,8 +5447,9 @@ function liedBand(s,S,gv){
       if(id==='drums') drums.push({k:it.k,start:it.start,v:it.vel*0.9});
       else if(id==='bass') acc.push({v:'bass',midi:it.midi,start:it.start,end:it.end,dur:d,vel:it.vel*0.8});
       else if(id==='piano') acc.push({v:'piano',midi:it.midi,start:it.start,end:it.end,dur:d,vel:it.vel*0.55});
-      else if(it.kind==='strum') acc.push({v:'strum',inst:id,shape:it.shape,dir:it.dir,start:it.start,end:it.end,dur:d,ring:it.ring,vel:it.vel*(id==='uke'?0.45:0.36)});
-      else acc.push({v:'pluck',inst:id,midi:it.midi,start:it.start,end:it.end,dur:d,vel:it.vel*0.4});
+      // Gitarre und Ukulele klingen in der Band sonst zu laut (etwa 40 % der früheren Lautstärke)
+      else if(it.kind==='strum') acc.push({v:'strum',inst:id,shape:it.shape,dir:it.dir,start:it.start,end:it.end,dur:d,ring:it.ring,vel:it.vel*(id==='uke'?0.18:0.145)});
+      else acc.push({v:'pluck',inst:id,midi:it.midi,start:it.start,end:it.end,dur:d,vel:it.vel*0.16});
     }
   }
   // Die eigene Klaviermelodie spielt mit (außer man spielt sie gerade selbst)
@@ -5454,7 +5473,7 @@ function setSong(s,reset){
   if(reset) pos=leadPos();
   $('seek').max=song.duration.toFixed(2); $('dur').textContent=fmt(song.duration);
   $('bpmOut').textContent=(gv?gv.bpm:meta&&meta.bpm||'')+(gv&&gv.compound&&INST.meter(gv)===6||meta&&meta.kind==='melody'&&meta.src&&meta.src.meter===6?' ♩.':' BPM');
-  rebuildPractice(); layout(); renderParts(); loopSync(); updTr(); $('bQuickGroup').hidden=$('bTop').hidden=$('builder').hidden; $('bQuick').title=$('bTitle').textContent; $('pShare').hidden=!(meta&&meta.lied); mixApply();
+  rebuildPractice(); layout(); renderParts(); loopSync(); updTr(); simpUI(); $('bQuickGroup').hidden=$('bTop').hidden=$('builder').hidden; $('bQuick').title=$('bTitle').textContent; $('pShare').hidden=!(meta&&meta.lied); mixApply();
   if(!reset&&was) playing=true;
 }
 
@@ -6147,6 +6166,9 @@ $('play').onclick=()=>{
 };
 function smallScreen(){ return innerHeight<900||innerWidth<700; }
 /* Klavierbegleitung: Ansicht, Fingersatz, Leicht – merkt sich das Gerät */
+function simpUI(){ $('simpBtn').setAttribute('aria-pressed',chordSimple); $('simpGroup').hidden=!(song&&song.kind==='groove'&&INST&&SIMP_INST.includes(INST.id)); }
+$('simpBtn').onclick=()=>{ chordSimple=!chordSimple; try{ localStorage.setItem(SIMP_KEY,chordSimple?'1':'0'); }catch(e){} simpUI();
+  if(gv&&song&&song.kind==='groove'&&SIMP_INST.includes(INST.id)) rebuild(!playing&&pos<=0); };
 function pvUI(){ $('pvLane').setAttribute('aria-pressed',pianoView==='lane'); $('pvFing').setAttribute('aria-pressed',pianoFing); $('pvEasy').setAttribute('aria-pressed',pianoEasy); $('pvFing').hidden=pianoView!=='keys'; }
 $('pvLane').onclick=()=>{ pianoView=pianoView==='lane'?'keys':'lane'; pvSave(); pvUI(); layout(); };
 $('pvFing').onclick=()=>{ pianoFing=!pianoFing; pvSave(); pvUI(); };
@@ -6847,7 +6869,7 @@ function printHTML(S,opt){
   opt=opt||printOpts();
   const P=parseLied(S.text), b=liedBeats(S), act=new Set(), tr=S.tr||0;
   P.events.forEach((e,i)=>{ if(b[i]>0) act.add(e.line+':'+e.k); });
-  const lab=c=>escH(liedLabel(c,tr)), secs=[];
+  const lab=c=>escH(chordLabel(simpChord(liedTr(c,tr)))), secs=[];
   // Liedblatt: Akkorde stehen über der Silbe, bei der sie wechseln
   if(opt.lyrics){
     let body='', part='', lines=0, longest=0;
@@ -6879,7 +6901,7 @@ function printHTML(S,opt){
   }
   // Griffbilder: jeder Akkord einmal (ohne anderen Basston – gegriffen wird der Akkord)
   const seen=new Map();
-  P.events.forEach((e,i)=>{ if(!(b[i]>0)) return; const c=liedTr(e.c,tr), key=c.pc+':'+c.type; if(!seen.has(key)) seen.set(key,{pc:c.pc,type:c.type}); });
+  P.events.forEach((e,i)=>{ if(!(b[i]>0)) return; const c=simpChord(liedTr(e.c,tr)), key=c.pc+':'+c.type; if(!seen.has(key)) seen.set(key,{pc:c.pc,type:c.type}); });
   const figs=(I,SN)=>[...seen.values()].map(c=>`<figure><figcaption>${escH(chordLabel(c))}</figcaption>${shapeSvg(I.shape(c),SN)}</figure>`).join('');
   if(opt.gshape) secs.push({h:`<h2>Griffbilder Gitarre</h2><div class="ps-shapes">${figs(GUITAR,['E','A','D','G','H','e'])}</div>`});
   if(opt.ushape) secs.push({h:`<h2>Griffbilder Ukulele</h2><div class="ps-shapes">${figs(UKE,['G','C','E','A'])}</div>`});
