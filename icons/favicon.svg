@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2560"/><stop offset="1" stop-color="#0c0d1a"/></linearGradient>
+<radialGradient id="g1" cx="0.18" cy="0.12" r="0.75"><stop offset="0" stop-color="#ff7a59" stop-opacity=".22"/><stop offset="1" stop-color="#ff7a59" stop-opacity="0"/></radialGradient>
+<radialGradient id="g2" cx="0.9" cy="0.95" r="0.7"><stop offset="0" stop-color="#3fd6b0" stop-opacity=".24"/><stop offset="1" stop-color="#3fd6b0" stop-opacity="0"/></radialGradient>
+<filter id="gl" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="gl2" x="-300%" y="-10%" width="700%" height="120%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<clipPath id="cl"><rect width="512" height="512" rx="112"/></clipPath>
+</defs>
+<g clip-path="url(#cl)"><rect width="512" height="512" fill="url(#bg)"/><rect width="512" height="512" fill="url(#g1)"/><rect width="512" height="512" fill="url(#g2)"/>
+<g transform="translate(0 0) scale(1)"><line x1="66" y1="148" x2="446" y2="148" stroke="#c9a0ff" stroke-opacity=".32" stroke-width="8" stroke-linecap="round"/><line x1="66" y1="220" x2="446" y2="220" stroke="#4cc9f0" stroke-opacity=".32" stroke-width="8" stroke-linecap="round"/><line x1="66" y1="292" x2="446" y2="292" stroke="#ffd23f" stroke-opacity=".32" stroke-width="8" stroke-linecap="round"/><line x1="66" y1="364" x2="446" y2="364" stroke="#ff5d8f" stroke-opacity=".32" stroke-width="8" stroke-linecap="round"/><rect x="262" y="123" width="76" height="50" rx="25" fill="#c9a0ff"/><rect x="392" y="123" width="54" height="50" rx="25" fill="#c9a0ff"/><rect x="132" y="195" width="130" height="50" rx="25" fill="#4cc9f0" filter="url(#gl)"/><rect x="214" y="267" width="66" height="50" rx="25" fill="#ffd23f"/><rect x="318" y="267" width="114" height="50" rx="25" fill="#ffd23f"/><rect x="262" y="339" width="114" height="50" rx="25" fill="#ff5d8f"/><rect x="158" y="96" width="12" height="320" rx="6" fill="#fff" filter="url(#gl2)"/><circle cx="164" cy="220" r="31" fill="none" stroke="#fff" stroke-width="7"/></g></g></svg>
