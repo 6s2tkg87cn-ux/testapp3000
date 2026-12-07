@@ -8,6 +8,7 @@
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script src="drums.js" defer></script>
 <meta name="apple-mobile-web-app-title" content="Bandlauf">
 <meta name="theme-color" content="#0d0f17">
 <style>
@@ -1223,7 +1224,7 @@ function ensureAudio(){
     noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);
     const d=noise.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
     voices=[]; ksCache.clear();
-    try{ drumSamples(); }catch(e){}
+    try{ drumSamples(); drumReal(); }catch(e){}
     if(needReattach){ needReattach=false; if(typeof afterAudioReset==='function') try{ afterAudioReset(); }catch(e){} }
   }
   if(ac.state==='suspended'){ resumeAt=performance.now(); try{ ac.resume().catch(()=>{}); }catch(e){} }
@@ -1445,10 +1446,56 @@ function drumSamples(){
   return DS;
 }
 const DRUM_GAIN={kick:0.5,snare:0.42,rim:0.32,hat:0.17,ohat:0.13,ride:0.1,crash:0.2,tomH:0.22,tomM:0.21,tomL:0.21,stick:0.4};
+/* Echte Schlagzeug-Klänge aus drums.js (eigene Aufnahme, MP3): je Klang ein oder zwei Schläge, die sich abwechseln.
+   Solange sie noch nicht geladen sind (oder die Datei fehlt), spielen die erzeugten Klänge oben. Rand-Schlag und Einzählen bleiben erzeugt. */
+let DREAL=null;
+function drumReal(){
+  if(!ac) return null;
+  if(DREAL&&DREAL.ac===ac) return DREAL.st==='ok'?DREAL:null;
+  const D=window.BANDLAUF_DRUMS; if(!D||typeof D!=='object') return null;
+  const R=DREAL={ac,st:'load',b:{},g:{},rr:{}}, jobs=[];
+  for(const [k,arr] of Object.entries(D)){ if(!Array.isArray(arr)||!DRUM_GAIN[k]) continue;
+    arr.slice(0,4).forEach((b64,i)=>jobs.push(new Promise(res=>{
+      try{ const bin=atob(b64), u=new Uint8Array(bin.length); for(let j=0;j<bin.length;j++) u[j]=bin.charCodeAt(j);
+        const p=ac.decodeAudioData(u.buffer,buf=>{ try{ (R.b[k]=R.b[k]||[])[i]=drumTrim(buf); }catch(e){} res(); },()=>res());
+        if(p&&p.catch) p.catch(()=>res());
+      }catch(e){ res(); } }))); }
+  Promise.all(jobs).then(()=>{ if(DREAL!==R) return;
+    for(const k in R.b) R.b[k]=R.b[k].filter(Boolean);
+    // Hi-Hat: offen = ganzer Klang, zu = kurz abgedämpft
+    if(R.b.hat&&R.b.hat.length){ if(!R.b.ohat) R.b.ohat=R.b.hat; R.b.hat=R.b.hat.map(b=>drumChoke(b,0.025,0.035)); }
+    try{ drumMatch(R); }catch(e){}
+    R.st=Object.values(R.b).some(a=>a.length)?'ok':'err'; });
+  return null;
+}
+/* Aufnahme genau am Anschlag beginnen lassen (MP3 hat vorn ein paar Millisekunden Stille) und auf Spitze 1 bringen */
+function drumTrim(buf){
+  const d=buf.getChannelData(0), sr=buf.sampleRate; let pk=0; for(let i=0;i<d.length;i++) pk=Math.max(pk,Math.abs(d[i]));
+  if(!pk) return null;
+  let on=0; while(on<d.length&&Math.abs(d[on])<0.05*pk) on++; on=Math.max(0,on-Math.round(0.0015*sr));
+  const n=d.length-on, b=ac.createBuffer(1,n,sr), o=b.getChannelData(0);
+  for(let i=0;i<n;i++) o[i]=d[on+i]/pk;
+  return b;
+}
+function drumChoke(b,hold,tau){
+  const sr=b.sampleRate, n=Math.min(b.length,Math.round((hold+tau*6)*sr)), c=ac.createBuffer(1,n,sr), d=b.getChannelData(0), o=c.getChannelData(0);
+  for(let i=0;i<n;i++){ const t=i/sr; o[i]=d[i]*(t<hold?1:Math.exp(-(t-hold)/tau)); }
+  return c;
+}
+/* Lautstärke wie bisher: jede Aufnahme wird so laut wie der erzeugte Klang, den sie ersetzt (gleiche Mischung) */
+function drumMatch(R){
+  // gemessen ohne tiefe Bässe (Hochpass 150 Hz) – so hört man es auch aus Laptop- und Tablet-Lautsprechern; Spitzen höchstens 1
+  const S=drumSamples(), rms=(b,sec)=>{ const d=b.getChannelData(0), sr=b.sampleRate, n=Math.min(d.length,Math.round(sec*sr)), rc=1/(2*Math.PI*150), a=rc/(rc+1/sr);
+    let q=0,y=0,x0=0; for(let i=0;i<n;i++){ y=a*(y+d[i]-x0); x0=d[i]; q+=y*y; } return Math.sqrt(q/Math.max(1,n)); };
+  for(const k in R.b){ const L=R.b[k]; if(!L.length||!S[k]) continue; const w=['crash','ride','ohat'].includes(k)?0.35:0.12;
+    const r=L.reduce((a,b)=>a+rms(b,w),0)/L.length, f=r>0?rms(S[k],w)/r:1; R.g[k]=Math.max(0.2,Math.min(5,f,1/(DRUM_GAIN[k]||0.4))); }
+}
 function drum(k,when,v=1){
-  const S=drumSamples(), b=S[k]||S.stick, src=ac.createBufferSource(), gn=ac.createGain();
+  const S=drumSamples(), R=k==='stick'||k==='rim'?null:drumReal(), L=R&&R.b[k], src=ac.createBufferSource(), gn=ac.createGain();
+  let b=S[k]||S.stick, g=DRUM_GAIN[k]||0.4;
+  if(L&&L.length){ R.rr[k]=((R.rr[k]||0)+1)%L.length; b=L[R.rr[k]]; g*=R.g[k]||1; }
   src.buffer=b; if(k!=='stick') src.playbackRate.value=1+(Math.random()-0.5)*0.02;
-  gn.gain.value=(DRUM_GAIN[k]||0.4)*Math.max(0.05,Math.min(1.25,v));
+  gn.gain.value=g*Math.max(0.05,Math.min(1.25,v));
   src.connect(gn); gn.connect(k==='stick'?master:bus('drums')); src.start(when);
   const end=when+b.duration/src.playbackRate.value+0.02; src.stop(end); track([src],gn,end,when);
 }
@@ -7192,7 +7239,7 @@ $('presPrev').onclick=()=>{ partStep(-1); presBar(); }; $('presNext').onclick=()
 $('partPrev').onclick=()=>partStep(-1); $('partNext').onclick=()=>partStep(1);
 
 /* Nur für automatische Tests: mit localStorage „bandlauf-debug“ ist das aktuelle Lied lesbar */
-try{ if(localStorage.getItem('bandlauf-debug')) window.__bandlauf={song:()=>song,meta:()=>meta,state:()=>({pos,speed,playing,countTo,loop:loop&&{...loop},ac:ac&&ac.state,idle:acIdle,tickT:lastTickT,bg:!!bgTimer,wake:!!wakeSentinel}),ed:()=>ED}; }catch(e){}
+try{ if(localStorage.getItem('bandlauf-debug')) window.__bandlauf={song:()=>song,meta:()=>meta,state:()=>({pos,speed,playing,countTo,loop:loop&&{...loop},ac:ac&&ac.state,idle:acIdle,tickT:lastTickT,bg:!!bgTimer,wake:!!wakeSentinel}),ed:()=>ED,drums:()=>DREAL&&{st:DREAL.st,g:DREAL.g,n:Object.fromEntries(Object.entries(DREAL.b).map(([k,v])=>[k,v.map(b=>+b.duration.toFixed(3))]))}}; }catch(e){}
 /* ---------- Start ---------- */
 renderPick();
 if(ONLY){ setInst(ONLY); showScreen('lib'); renderLib(); maybeHelp(); }
