@@ -29,6 +29,7 @@
 html{height:100%;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @supports (height:100dvh){ html{height:100dvh} }
 body{height:100%;margin:0}
+html{touch-action:manipulation}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;overflow:hidden;transition:background-color .3s;
   background-image:radial-gradient(900px 520px at 92% -12%,var(--glow1),transparent 60%),radial-gradient(760px 460px at -12% 112%,var(--glow2),transparent 60%);background-attachment:fixed}
@@ -3017,13 +3018,22 @@ function ekHit(x,y){
   return null;
 }
 function ekLocal(e){ const r=edKCv.getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top]; }
-edKCv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(!EK.keys.length) ekLayout(); const m=ekHit(...ekLocal(e)); if(m==null) return;
-  try{ edKCv.setPointerCapture(e.pointerId); }catch(_){} EK.ptr.set(e.pointerId,m); press(m,0.8,'touch'); });
-edKCv.addEventListener('pointermove',e=>{ if(!EK.ptr.has(e.pointerId)) return; const m=ekHit(...ekLocal(e)), old=EK.ptr.get(e.pointerId);
-  if(m!==old){ if(old!=null) unpress(old); if(m!=null) press(m,0.8,'touch'); EK.ptr.set(e.pointerId,m); } });
-const ekUp=e=>{ if(!EK.ptr.has(e.pointerId)) return; const m=EK.ptr.get(e.pointerId); EK.ptr.delete(e.pointerId); if(m!=null) unpress(m); };
-['pointerup','pointercancel','lostpointercapture'].forEach(t=>edKCv.addEventListener(t,ekUp));
+/* Wer auf die Klaviatur tippt, will spielen: ein offenes Textfeld (und die Bildschirmtastatur) schließen */
+function ekBlurText(){ const a=document.activeElement; if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')) a.blur(); }
+function ekDown(id,x,y){ if(!EK.keys.length) ekLayout(); const m=ekHit(x,y); if(m==null) return; EK.ptr.set(id,m); press(m,0.8,'touch'); }
+function ekMove(id,x,y){ if(!EK.ptr.has(id)) return; const m=ekHit(x,y), old=EK.ptr.get(id);
+  if(m!==old){ if(old!=null) unpress(old); if(m!=null) press(m,0.8,'touch'); EK.ptr.set(id,m); } }
+function ekEnd(id){ if(!EK.ptr.has(id)) return; const m=EK.ptr.get(id); EK.ptr.delete(id); if(m!=null) unpress(m); }
+edKCv.addEventListener('touchstart',e=>{ e.preventDefault(); ekBlurText(); for(const t of e.changedTouches) ekDown('t'+t.identifier,...ekLocal(t)); },{passive:false});
+edKCv.addEventListener('touchmove',e=>{ e.preventDefault(); for(const t of e.changedTouches) ekMove('t'+t.identifier,...ekLocal(t)); },{passive:false});
+const ekTEnd=e=>{ e.preventDefault(); for(const t of e.changedTouches) ekEnd('t'+t.identifier); };
+edKCv.addEventListener('touchend',ekTEnd,{passive:false}); edKCv.addEventListener('touchcancel',ekTEnd,{passive:false});
+edKCv.addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') return; e.preventDefault(); ekBlurText();
+  try{ edKCv.setPointerCapture(e.pointerId); }catch(_){} ekDown(e.pointerId,...ekLocal(e)); });
+edKCv.addEventListener('pointermove',e=>{ if(e.pointerType!=='touch') ekMove(e.pointerId,...ekLocal(e)); });
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>edKCv.addEventListener(t,e=>{ if(e.pointerType!=='touch') ekEnd(e.pointerId); }));
 edKCv.addEventListener('contextmenu',e=>e.preventDefault());
+['gesturestart','gesturechange','gestureend'].forEach(t=>$('edKeys').addEventListener(t,e=>e.preventDefault()));
 function ekRelease(){ for(const m of EK.ptr.values()) if(m!=null) unpress(m); EK.ptr.clear(); for(const m of EK.kb.values()) unpress(m); EK.kb.clear(); }
 function ekShow(on){
   EK.on=!!on; try{ localStorage.setItem(EK_KEY,on?'1':'0'); }catch(e){}
@@ -3127,7 +3137,7 @@ function edTick(){
 function openEditor(m,isNew,lied){
   stopPlayback(); for(const p of [...held.keys()]) unpress(p);
   Object.assign(ED,{m,sel:null,undo:[],play:null,rec:null,ph:0,sx:0,lastTap:null,lastLen:1,delArm:false,isNew:!!isNew,lied:lied||null,selSet:new Set(),rulerH:lied?60:26});
-  $('editor').classList.toggle('edlied',!!lied); $('edName').readOnly=!!lied; $('edDelMel').textContent=lied?'Melodie löschen':'Löschen';
+  $('editor').classList.toggle('edlied',!!lied); $('edName').maxLength=lied?60:40; $('edName').setAttribute('aria-label',lied?'Name des Liedes':'Name der Melodie'); $('edDelMel').textContent=lied?'Melodie löschen':'Löschen';
   showScreen('editor'); setVars(MELODY.theme);
   $('edName').value=m.name;
   edStatus(isNew?'Neu – wird beim ersten Ändern gespeichert':'');
@@ -3324,7 +3334,10 @@ function edPaste(){
 $('edDel').onclick=edDelSel;
 $('edCopy').onclick=edCopy; $('edPaste').onclick=edPaste;
 $('edSwap').onclick=()=>{ const L=edSelList(); if(!L.length) return; pushUndo(); const h=L[0].h==='L'?'R':'L'; for(const n of L) n.h=h; ED.hand=h; edChanged(); };
-$('edName').addEventListener('input',()=>{ ED.m.name=$('edName').value.trim().slice(0,40)||'Meine Melodie'; if(!ED.isNew||ED.m.notes.length) edChanged(); });
+$('edName').addEventListener('input',()=>{ const v=$('edName').value.trim();
+  if(ED.lied){ const S=ED.lied.S; S.name=v.slice(0,60)||'Mein Lied'; ED.m.name=S.name; edStatus(storeLied(S)?'Automatisch gespeichert':'Speichern geht hier nicht – der Browser erlaubt es nicht.'); return; }
+  ED.m.name=v.slice(0,40)||'Meine Melodie'; if(!ED.isNew||ED.m.notes.length) edChanged(); });
+$('edName').addEventListener('change',()=>{ if(!$('edName').value.trim()&&ED.m) $('edName').value=ED.m.name; });
 $('edDelMel').onclick=()=>{
   if(!ED.delArm){ ED.delArm=true; $('edDelMel').textContent='Wirklich löschen?'; return; }
   edStop(true);
