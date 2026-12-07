@@ -182,6 +182,7 @@ button,input,select{font-family:inherit}
 #printSheet table{border-collapse:collapse}
 #printSheet .ps-dt th{font-weight:600;font-size:8.5pt;text-align:left;padding:0 2.5mm 0 0;color:#333}
 #printSheet .ps-dt td{width:6.2mm;height:6.2mm;text-align:center;border:.25mm solid #999;font-size:11pt;line-height:1}
+#printSheet .ps-dt.ps-tab td{font-size:8.5pt}
 #printSheet .ps-dt tr:first-child td{border:none;font-size:8pt;color:#555;height:4mm}
 #printSheet .ps-dt td.b{border-left:.5mm solid #000}
 #printSheet .ps-arr{width:100%;font-size:9pt}
@@ -675,6 +676,38 @@ body.present .stage{position:fixed;inset:0;border:0;border-radius:0;min-height:0
 .arrlink{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0 8px;color:var(--fg)}
 .lepown{grid-column:1/-1;display:flex;flex-direction:column;gap:10px;padding-top:6px}
 .lepown .steps{max-width:520px}
+.lepv{display:flex;flex-direction:column;gap:3px;min-width:0}
+.petop{flex-wrap:wrap;gap:8px}
+.pebar{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border:1px solid var(--border);border-radius:12px;background:rgba(0,0,0,.12);max-width:640px}
+.pehd{font:600 13px var(--font-body);color:var(--muted)}
+.erows{display:flex;flex-direction:column;gap:10px}
+.pebar .step{height:42px}
+.pebar .steps,.pebar .counts{max-width:none}
+.tabgrid{display:grid;gap:4px;align-items:center}
+.tlab{font:700 13px var(--font-display);text-align:center;white-space:nowrap;overflow:hidden}
+.tcell{appearance:none;position:relative;height:38px;min-width:0;padding:0;border-radius:8px;border:1px solid var(--border);background:rgba(0,0,0,.25);color:var(--fg);font:700 15px var(--font-display);cursor:pointer;overflow:hidden}
+.tcell::before{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:var(--sc);opacity:.4;pointer-events:none}
+.tcell.hold::after{content:'';position:absolute;left:0;right:0;top:calc(50% - 4px);height:8px;background:var(--sc);opacity:.45;pointer-events:none}
+.tcell.beat{box-shadow:inset 0 -3px 0 rgba(255,255,255,.08)}
+.tcell.on{background:var(--sc);border-color:transparent;color:#111}
+.tcell.on::before{display:none}
+.tcell.stop{color:var(--fg);background:rgba(0,0,0,.45)}
+.tcell.sel{outline:3px solid var(--fg);outline-offset:1px;z-index:1}
+.tcell span{position:relative}
+.tcnt{font-size:11px;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}
+.tpick{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border)}
+.tpick .row{gap:8px;flex-wrap:wrap}
+.tfrets{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:5px}
+.tfrets button{appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:46px;padding:2px;border-radius:10px;border:1px solid var(--border);background:rgba(0,0,0,.25);color:var(--fg);cursor:pointer}
+.tfrets button b{font:700 16px var(--font-display)}
+.tfrets button small{font-size:11px;color:var(--muted)}
+.tfrets button.blk{background:#07080c;border-color:#333}
+.tfrets button.on{background:var(--accent);border-color:transparent;color:var(--accent-ink)}
+.tfrets button.on small{color:var(--accent-ink)}
+.learred{margin-top:10px;padding:12px;border:2px solid var(--accent);border-radius:12px;display:flex;flex-direction:column;gap:10px}
+.learred .peh{gap:8px;flex-wrap:wrap;align-items:center}
+#leArr td.editing{box-shadow:inset 0 0 0 2px var(--accent)}
+.arred{display:block;width:100%;margin-top:4px}
 @media (max-width:560px){ .lepat{grid-template-columns:80px minmax(0,1fr)} .lepv{grid-column:1/-1} }
 #builder.imp .bstep:nth-of-type(1),#builder.imp .bstep:nth-of-type(3){display:none}
 @media (max-width:560px){ #liedEd .ptop{flex-wrap:wrap;row-gap:8px} #liedEd .ptitle{order:9;flex:1 1 100%} #liedEd .ptop .sp{flex:1} #leName{font-size:16px;max-width:none} #leText{font-size:12.5px} }
@@ -1026,7 +1059,8 @@ body.present .stage{position:fixed;inset:0;border:0;border-radius:0;min-height:0
     <p class="lenote" id="leBandNote"></p>
     <div class="learr"><h3>Arranger</h3><p class="lbl">Tipp auf „spielt“/„Pause“, um ein Instrument in einem Teil an- oder auszuschalten, und wähl darunter sein Muster (★ = Muster des ganzen Liedes). So klingt das Playback – und genau das spielt jedes Instrument beim Üben.</p>
     <label class="arrlink"><input type="checkbox" id="arrLink" checked> Gleiche Teile gemeinsam ändern (z. B. alle Refrains)</label>
-    <div class="learrbox"><table id="leArr"></table></div></div>
+    <div class="learrbox"><table id="leArr"></table></div>
+    <div class="learred" id="leArrEd" hidden></div></div>
   </div>
 </section>
 
@@ -1565,6 +1599,8 @@ const CHORD_OFF=0.012, CHORD_LEN=0.105;
 function assignFrets(notes,open,maxF,openCost=1.8){
   let hand=1;
   for(const n of notes){
+    // Riff: Saite und Bund stehen fest
+    if(n.fix){ if(n.fret>0){ if(n.fret<hand) hand=n.fret; else if(n.fret>hand+3) hand=n.fret-3; } continue; }
     let best=null,bc=1e9;
     for(let s=0;s<open.length;s++){
       const f=n.midi-open[s]; if(f<0||f>maxF) continue;
@@ -1668,13 +1704,15 @@ function grooveFrame(gv,n,perBar){
   let s=0;
   for(let r=0;r<gv.reps;r++) for(const c of chs){ const len=c.beats?Math.max(1,Math.round(c.beats*2)):n; segs.push({c,s0:s,s1:s+len}); s+=len; }
   const total=s, rock=gv.drums==='rock';
+  // gv.pb: der wievielte Takt im Teil (Muster über 2 oder 4 Takte fangen in jedem Teil vorn an)
+  let pb0=0; delete gv._sl; delete gv._rb;
   for(const sg of segs){
     const c=sg.c, third=TYPES[c.type].third;
-    if(c.sec) secs.push({start:sg.s0*st,name:c.sec,step:sg.s0,arr:c.arr||null});
+    if(c.sec){ secs.push({start:sg.s0*st,name:c.sec,step:sg.s0,arr:c.arr||null}); pb0=Math.floor(sg.s0/n); }
     for(let b=Math.floor(sg.s0/n);b*n<sg.s1;b++){
       const t=b*bar, i0=Math.max(sg.s0,b*n)-b*n, i1=Math.min(sg.s1,(b+1)*n)-b*n;
       timeline.push({start:t+i0*st,end:t+i1*st,label:chordLabel(c),pc:c.pc,type:c.type,third,c});
-      perBar(c,t,st,bar,i0,i1);
+      gv.pb=b-pb0; perBar(c,t,st,bar,i0,i1);
     }
   }
   const barArr=[]; for(const sg of segs) for(let b=Math.floor(sg.s0/n);b*n<sg.s1;b++) if(barArr[b]===undefined) barArr[b]=sg.c.arr||null;
@@ -1684,14 +1722,63 @@ function grooveFrame(gv,n,perBar){
   drums.sort((a,b)=>a.start-b.start);
   return {drums,timeline,beat,bar,dur:total*st,lead:-bpb*beat,secs:secs.length>1?secs:[]};
 }
-/* Arranger: Ein Akkord kann für ein Instrument „Pause“ oder ein eigenes Muster tragen (c.arr = {guitar:'off'|Muster-ID, …}) */
+/* Arranger: Ein Akkord kann für ein Instrument „Pause“, ein anderes Muster, ein eigenes Muster oder einen Riff tragen
+   (c.arr = {guitar:'off'|Muster-ID|{own…}|{riff…}, …}) */
 const arrOff=(c,id)=>!!(c&&c.arr&&c.arr[id]==='off');
+/* Eigenes Muster oder Riff in Spieldaten übernehmen: Kästchen von Takt 1 direkt, alle Takte in o.multi; ein Riff ersetzt das Muster */
+function ownApply(I,o,a){
+  delete o.multi; delete o.riff; delete o._sl; delete o._rb;
+  if(a.riff){ o.riff=a; return o; }
+  const F=Object.keys(OWN_RE[I.id]), bars=a.bars||1, per=a[F[0]].length/bars;
+  for(const f of F) o[f]=a[f].slice(0,per);
+  if(a.kind) o.kind=a.kind;
+  if(bars>1) o.multi={bars,per,f:Object.fromEntries(F.map(f=>[f,a[f].slice()]))};
+  return o;
+}
 function chordGv(c,I,gv,memo){
-  const a=c&&c.arr&&c.arr[I.id]; if(!a) return gv; if(a==='off') return null;
-  if(memo&&memo.has(a)) return memo.get(a);
-  const pt=I.patterns.find(p=>p.id===a); let o=gv;
-  if(pt){ o={...gv}; I.applyPattern(o,pt); if(I.meter(o)!==I.meter(gv)) I.setMeter(o,I.meter(gv)); o.compound=gv.compound; }
-  if(memo) memo.set(a,o); return o;
+  const a=c&&c.arr&&c.arr[I.id]; if(a==='off') return null;
+  let o=gv;
+  if(a){ if(memo&&memo.has(a)) o=memo.get(a);
+    else { if(typeof a==='object') o=ownApply(I,{...gv},a);
+      else { const pt=I.patterns.find(p=>p.id===a); if(pt){ o={...gv}; delete o.multi; delete o.riff; delete o._sl; delete o._rb; I.applyPattern(o,pt); } }
+      if(o!==gv){ if(I.meter(o)!==I.meter(gv)) I.setMeter(o,I.meter(gv)); o.compound=gv.compound; }
+      if(memo) memo.set(a,o); } }
+  return gvBar(I,o,gv.pb||0);
+}
+/* Der richtige Takt eines Musters über mehrere Takte bzw. die Töne des Riffs in diesem Takt (G.rf) */
+function gvBar(I,o,pb){
+  if(o.riff){ const R=o.riff, k=pb%R.bars; o._rb=o._rb||[]; return o._rb[k]||(o._rb[k]={...o,rf:riffBar(I,R,k,I.meter(o),o.tr||0)}); }
+  if(o.multi){ const M=o.multi, k=pb%M.bars; if(!k) return o; o._sl=o._sl||[];
+    if(!o._sl[k]){ const x={...o}, n=I.meter(o); for(const f in M.f) x[f]=resize(M.f[f].slice(k*M.per,(k+1)*M.per),n); o._sl[k]=x; }
+    return o._sl[k]; }
+  return o;
+}
+const RIFF_LEN=new WeakMap();
+/* Riff-Töne mit Länge (in Kästchen) */
+function riffNotes(id,R){
+  const C=RIFF_LEN.get(R.notes); if(C&&C.per===R.per&&C.bars===R.bars) return C.out;
+  const N=R.bars*R.per, poly=id!=='bass', out=[];
+  for(const x of R.notes){ if(x[2]<0) continue; let e=N;
+    for(const y of R.notes) if(y[0]>x[0]&&y[0]<e&&(!poly||y[1]===x[1])) e=y[0];
+    out.push({s:x[0],r:x[1],v:x[2],len:e-x[0]}); }
+  RIFF_LEN.set(R.notes,{per:R.per,bars:R.bars,out}); return out;
+}
+const riffOpen=id=>id==='bass'?BOPEN:INSTS[id].open;
+/* Ton eines Riffs: Saite und Bund (bei Transponierung notfalls auf einer anderen Saite) bzw. Hand am Klavier */
+function riffPos(id,r,v,tr){
+  if(id==='piano') return {midi:Math.max(21,Math.min(108,v+tr)),hand:r?'L':'R'};
+  const O=riffOpen(id); let m=O[r]+v+tr, f=v+tr;
+  if(f>=0&&f<=RIFF_MAXF) return {midi:m,str:r,fret:f};
+  for(let k=0;k<3;k++){ let best=null,bc=1e9;
+    for(let s=0;s<O.length;s++){ const ff=m-O[s]; if(ff<0||ff>RIFF_MAXF) continue; const cst=Math.abs(s-r)*3+Math.abs(ff-v); if(cst<bc){bc=cst;best={midi:m,str:s,fret:ff};} }
+    if(best) return best; m+=m<O[0]?12:-12; }
+  return {midi:O[r]+v,str:r,fret:v};
+}
+function riffBar(I,R,k,n,tr){
+  const out=[];
+  for(const x of riffNotes(I.id,R)){ if(Math.floor(x.s/R.per)!==k) continue; const i=x.s-k*R.per; if(i>=n) continue;
+    out.push({i,len:x.len,r:x.r,...riffPos(I.id,x.r,x.v,tr)}); }
+  return out;
 }
 /* Begleit-Bass (Grundton, bei C/G der Basston G) für einen Abschnitt: auf 1 und – im 4/4-Takt – auf 3 */
 function bassHits(acc,c,t,st,n,i0,i1){
@@ -1783,6 +1870,7 @@ const BASS={
       const T=TYPES[c.type], third=T.third, sl=hasBass(c), low=bassMidi(c)+(c.hi?12:0);
       if(!arrOff(c,'piano')){ let base=48+c.pc; if(base<52) base+=12; for(const iv of T.iv) acc.push({midi:base+iv,start:t+i0*st,end:t+i1*st-st*0.1,vel:0.5,v:'keys'}); }
       const G=chordGv(c,BASS,gv,memo); if(!G) return; const steps=G.steps;
+      if(G.rf){ for(const x of G.rf) if(x.i>=i0&&x.i<i1) items.push({kind:'note',midi:x.midi,str:x.str,fret:x.fret,fix:true,start:t+x.i*st,end:t+(x.i+x.len*0.92)*st,vel:x.i%2?0.7:0.88}); return; }
       for(let i=i0;i<i1;i++){
         const v=i===i0&&i0>0&&steps[i]==='-'?'1':steps[i]; if(v==='-') continue;
         const iv=v==='3'?third:v==='7'?(T.sev||10):IV[v];
@@ -2239,6 +2327,7 @@ const PIANO={
     const n=gv.rh.length, items=[], acc=[], memo=new Map(); let prev=null;
     const fr=grooveFrame(gv,n,(c,t,st,bar,i0=0,i1=n)=>{
       let G=chordGv(c,PIANO,gv,memo); if(!G){ bassHits(acc,c,t,st,n,i0,i1); return; }
+      if(G.rf){ for(const x of G.rf) if(x.i>=i0&&x.i<i1) items.push({kind:'note',hand:x.hand,midi:x.midi,start:t+x.i*st,end:t+(x.i+x.len*0.92)*st,vel:x.hand==='L'?(x.i%2?0.6:0.75):(x.i%2?0.65:0.8)}); bassHits(acc,c,t,st,n,i0,i1); return; }
       // „Leicht“: ein Akkord pro Takt, links nur der Grundton (nur wenn man selbst Klavier spielt)
       if(pianoEasy&&INST===PIANO) G={...G,rh:G.rh.map((x,i)=>i===0?'A':'-'),lh:G.lh.map((x,i)=>i===0?'1':'-')};
       const third=TYPES[c.type].third, ivs=TYPES[c.type].iv;
@@ -3449,7 +3538,7 @@ function makeFretted(C){
   const N=C.open.length, OPEN=C.open, SN=C.sn, SC=C.scol;
   const I={
     id:C.id, app:C.app, label:C.label, store:C.store, file:C.file, theme:C.theme, canvas:C.canvas, pick:C.pick,
-    hero:C.hero, heroP:C.heroP, open:OPEN, strum:true,
+    hero:C.hero, heroP:C.heroP, open:OPEN, strNames:SN, strCols:SC, strum:true,
     whoLabel:C.whoLabel, whoOpts:[['app','Die App'],['you','Ich']], whoDefault:'app',
     accLabel:'Bass', accDefault:true, micLabel:C.micLabel, sensQuiet:C.sensQuiet,
     patTitle:'Schlag- oder Zupfmuster wählen', patHint:C.patHint,
@@ -3467,7 +3556,8 @@ function makeFretted(C){
       d.querySelectorAll('button').forEach(b=>{ b.setAttribute('aria-pressed',gv.kind===b.dataset.v); b.onclick=()=>{
         if(gv.kind===b.dataset.v) return;
         gv.kind=b.dataset.v; const seq=gv.kind==='p'?C.pickSeq:['D','U']; let k=0;
-        gv.steps=gv.steps.map(v=>v==='-'?'-':seq[(k++)%seq.length]); done(); }; });
+        gv.steps=gv.steps.map(v=>v==='-'?'-':seq[(k++)%seq.length]);
+        if(gv.multi){ k=0; gv.multi.f.steps=gv.multi.f.steps.map(v=>v==='-'?'-':seq[(k++)%seq.length]); } done(); }; });
       return d;
     },
     shape(c){ return parseShape(C.shapes[c.type][c.pc],c); },
@@ -3476,7 +3566,8 @@ function makeFretted(C){
       const n=gv.steps.length, items=[], acc=[], memo=new Map();
       const fr=grooveFrame(gv,n,(c,t,st,bar,i0=0,i1=n)=>{
         const sh=I.shape(c), G=chordGv(c,I,gv,memo);
-        if(G) for(let i=i0;i<i1;i++){
+        if(G&&G.rf){ for(const x of G.rf) if(x.i>=i0&&x.i<i1) items.push({kind:'note',str:x.str,fret:x.fret,midi:x.midi,start:t+x.i*st,end:t+(x.i+x.len*0.92)*st,vel:0.8,label:sh.label}); }
+        else if(G) for(let i=i0;i<i1;i++){
           const v=i===i0&&i0>0&&G.steps[i]==='-'?(G.kind==='p'?C.pickSeq[0]:'D'):G.steps[i]; if(v==='-') continue;
           if(v==='D'||v==='U') items.push({kind:'strum',dir:v,start:t+i*st,end:t+i*st+st*0.8,vel:v==='D'?0.9:0.65,shape:sh,label:sh.label});
           else { const s=C.tokenString(v,sh); if(s<0) continue; const f=Math.max(0,sh.f[s]); items.push({kind:'note',str:s,fret:f,midi:OPEN[s]+f,start:t+i*st,end:t+i*st+Math.min(lenOf(G.steps,i,st),(i1-i)*st*0.92),vel:0.8,label:sh.label}); }
@@ -3937,13 +4028,14 @@ function cleanLied(S){
   // Arranger: je Teil (in Reihenfolge) und Instrument „off“ oder eine Muster-ID; n = Name des Teils zur Kontrolle
   out.arr=[]; if(Array.isArray(S.arr)) for(const a of S.arr.slice(0,200)){ const r={n:String(a&&a.n||'').slice(0,40),i:{}};
     if(a&&a.i&&typeof a.i==='object'&&a.i.melody==='off') r.i.melody='off';
-    if(a&&a.i&&typeof a.i==='object') for(const k of ['guitar','uke','bass','piano','drums']){ const v=a.i[k]; if(typeof v==='string'&&/^[a-z0-9]{1,12}$/.test(v)) r.i[k]=v; }
+    if(a&&a.i&&typeof a.i==='object') for(const k of ['guitar','uke','bass','piano','drums']){ const v=a.i[k]; if(typeof v==='string'&&/^[a-z0-9]{1,12}$/.test(v)) r.i[k]=v;
+      else if(v&&typeof v==='object'){ const o=v.riff?riffPat(k,v):ownPat(k,v); if(o) r.i[k]=o; } }
     out.arr.push(r); }
   // Begleitung: Stil, Muster je Instrument, Schlagzeug (leer = passend zum Stil)
   out.style=LIED_STYLES.includes(S.style)?S.style:''; out.drums=['simple','rock','off'].includes(S.drums)?S.drums:''; out.pats={};
   if(S.pats&&typeof S.pats==='object') for(const k of ['guitar','uke','bass','piano','drums']){ const v=S.pats[k];
     if(typeof v==='string'&&/^[a-z0-9]{1,12}$/.test(v)) out.pats[k]=v;
-    else if(v&&typeof v==='object'){ const r=ownPat(k,v); if(r) out.pats[k]=r; } }
+    else if(v&&typeof v==='object'){ const r=v.riff?riffPat(k,v):ownPat(k,v); if(r) out.pats[k]=r; } }
   // Klaviermelodie je Teil
   out.mel={}; if(S.mel&&typeof S.mel==='object'&&!Array.isArray(S.mel)){ let tot=0;
     for(const [k,v] of Object.entries(S.mel).slice(0,40)){ if(!Array.isArray(v)) continue; const key=String(k).slice(0,40), arr=[];
@@ -3952,14 +4044,32 @@ function cleanLied(S){
       if(arr.length) out.mel[key]=arr.sort((x,y)=>x[1]-y[1]||x[0]-y[0]); } }
   return out;
 }
-/* Eigenes Muster eines Instruments prüfen: Kästchen mit erlaubten Zeichen, 4, 6 oder 8 lang */
+/* Eigenes Muster eines Instruments prüfen: Kästchen mit erlaubten Zeichen, 4, 6 oder 8 je Takt, 1, 2 oder 4 Takte lang */
 const OWN_RE={drums:{hh:/^[-xorc]$/,sn:/^[-xgr]$/,bd:/^[-x]$/},bass:{steps:/^[-135678]$/},piano:{rh:/^[-A1358]$/,lh:/^[-A13568]$/},uke:{steps:/^[-DUGCEA]$/},guitar:{steps:/^[-DUBWGHe]$/}};
 function ownPat(k,v){
-  const r={own:true}, L=new Set();
-  for(const [f,re] of Object.entries(OWN_RE[k])){ const a=v[f]; if(!Array.isArray(a)||![4,6,8].includes(a.length)||!a.every(x=>typeof x==='string'&&re.test(x))) return null; r[f]=a.slice(); L.add(a.length); }
+  if(!OWN_RE[k]||!v) return null;
+  const r={own:true}, L=new Set(), bars=[1,2,4].includes(+v.bars)?+v.bars:1;
+  for(const [f,re] of Object.entries(OWN_RE[k])){ const a=v[f]; if(!Array.isArray(a)||![4,6,8].includes(a.length/bars)||!a.every(x=>typeof x==='string'&&re.test(x))) return null; r[f]=a.slice(); L.add(a.length); }
   if(L.size>1) return null;
+  if(bars>1) r.bars=bars;
   if(k==='guitar'||k==='uke') r.kind=v.kind==='p'?'p':'s';
   return r;
+}
+/* Eigener Riff: feste Töne statt Akkordtönen. notes = [[Kästchen ab Anfang, Zeile, Wert], …]
+   Zeile = Saite (0 = tiefste) bzw. Hand am Klavier (0 rechts, 1 links); Wert = Bund (0–12) bzw. Ton (MIDI), -1 = Stopp.
+   Ein Ton klingt bis zum nächsten Eintrag in seiner Zeile (Bass: in irgendeiner Zeile) – höchstens bis zum Ende des Riffs. */
+const RIFF_IDS=['bass','guitar','uke','piano'], RIFF_MAXF=12;
+function riffRows(k){ return k==='piano'?2:k==='guitar'?6:4; }
+function riffPat(k,v){
+  if(!RIFF_IDS.includes(k)||!v||!v.riff) return null;
+  const bars=[1,2,4].includes(+v.bars)?+v.bars:1, per=[4,6,8].includes(+v.per)?+v.per:8, N=bars*per, rows=riffRows(k), seen=new Set(), notes=[];
+  if(Array.isArray(v.notes)) for(const x of v.notes.slice(0,800)){ if(!Array.isArray(x)) continue;
+    const st=Math.round(+x[0]), r=Math.round(+x[1]), q=Math.round(+x[2]);
+    if(!(st>=0&&st<N)||!(r>=0&&r<rows)) continue;
+    if(!(q===-1||(k==='piano'?q>=21&&q<=108:q>=0&&q<=RIFF_MAXF))) continue;
+    if(seen.has(st+':'+r)) continue; seen.add(st+':'+r); notes.push([st,r,q]); }
+  notes.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  return {riff:true,bars,per,notes};
 }
 const LIED_STYLES=['pop','ballad','country','synk','reggae','rock','waltz','six'];
 const STYLE_NAMES={pop:'Pop',ballad:'Ballade',country:'Country',synk:'Synkopen',reggae:'Reggae',rock:'Rock',waltz:'Walzer',six:'6/8'};
@@ -3975,8 +4085,8 @@ function liedPart(S,I,chords,n){
   let pt=I.patterns.find(p=>p.id===want&&patOk(p,S.meter))||I.patterns.find(p=>p.id===fe[I.id])||I.patterns[0];
   I.applyPattern(gv0,pt);
   // Eigenes Muster aus dem Lied-Editor
-  if(want&&typeof want==='object'){ for(const f of ['steps','rh','lh','hh','sn','bd']) if(want[f]) gv0[f]=want[f].slice(); if(want.kind) gv0.kind=want.kind; pt={l:2}; }
-  if(I.meter(gv0)!==n) I.setMeter(gv0,n); gv0.compound=S.meter===6;
+  if(want&&typeof want==='object'){ ownApply(I,gv0,want); pt={l:2}; }
+  if(I.meter(gv0)!==n) I.setMeter(gv0,n); gv0.compound=S.meter===6; gv0.tr=S.tr||0;
   const dr=S.drums||fe.kit; gv0.drums=dr==='off'?'simple':dr; gv0.drumsOn=dr!=='off'; gv0.lockN=n;
   return {gv:gv0,pt};
 }
@@ -4287,7 +4397,7 @@ function leRender(){
 const BAND_INSTS=[['guitar','Gitarre'],['uke','Ukulele'],['bass','Bass'],['piano','Klavier'],['drums','Schlagzeug']];
 /* Arranger: Matrix Teile × Instrumente. Jede Zelle: an/aus (Antippen) und das Muster, das in diesem Teil gespielt wird.
    Gespeichert wird nur, was vom Muster des ganzen Liedes abweicht. „Gleiche Teile gemeinsam“ ändert z. B. alle Refrains. */
-function songPatId(S,id){ const w=S.pats&&S.pats[id]; if(w&&typeof w==='object') return 'own'; if(w) return w; return FEEL[liedStyle(S)][id]; }
+function songPatId(S,id){ const w=S.pats&&S.pats[id]; if(w&&typeof w==='object') return '*'; if(w) return w; return FEEL[liedStyle(S)][id]; }
 function leArr(){
   const S=LE.S, P=parseLied(S.text), parts=liedParts(P), tb=$('leArr'); tb.innerHTML='';
   if(!parts.length){ tb.innerHTML='<tr><td class="lbl">Das Lied hat keine Teile. Schreib im Schritt „Text“ Überschriften wie [Strophe 1] oder [Refrain] darüber.</td></tr>'; return; }
@@ -4295,8 +4405,12 @@ function leArr(){
   const link=LE.arrLink!==false, base=k=>secBase(parts[k].name);
   const save=msg=>{ S.arr=parts.map((q,j)=>({n:q.name,i:cur[j]})); leSave(msg); leArr(); };
   const setCell=(k,id,v)=>{ const def=songPatId(S,id); parts.forEach((q,j)=>{ if(j===k||(link&&base(j)===base(k))){ if(!v||v===def) delete cur[j][id]; else cur[j][id]=v; } }); };
-  const opts=(I,id)=>{ const def=songPatId(S,id), list=I.patterns.filter(q=>patOk(q,S.meter)); let h=def==='own'?'<option value="own">Eigenes Muster</option>':'';
-    for(const q of list) h+=`<option value="${q.id}">${q.id===def?'★ ':''}${q.n}</option>`; return h; };
+  const opts=(I,id,cell)=>{ const def=songPatId(S,id), list=I.patterns.filter(q=>patOk(q,S.meter)); let h='';
+    if(def==='*') h+=`<option value="*">★ ${S.pats[id].riff?'Eigener Riff':'Eigenes Muster'}</option>`;
+    for(const q of list) h+=`<option value="${q.id}">${q.id===def?'★ ':''}${q.n}</option>`;
+    if(cell){ h+='<option value="own">Eigenes Muster …</option>'; if(RIFF_IDS.includes(id)) h+='<option value="riff">Eigener Riff …</option>'; }
+    return h; };
+  const isEd=(k,id)=>!!LE.arrEd&&LE.arrEd.k===k&&LE.arrEd.id===id;
   // Klaviermelodie: eigene Spalte, sobald das Lied eine Melodie hat – „spielt“, wo Noten stehen
   const MC=melHas(S), spans=MC?melSpans(S):[], lenOf=k=>{ const sp=spans.find(x=>x.k===k); return sp?sp.len:0; };
   const hd=document.createElement('tr'); hd.innerHTML='<th>Teil</th>'+BAND_INSTS.map(([id,n])=>`<th><span class="arrdot" style="background:${INSTS[id].theme['--accent']}"></span>${n}</th>`).join('')+(MC?`<th><span class="arrdot" style="background:${MELODY.theme['--accent']}"></span>Klaviermelodie</th>`:''); tb.appendChild(hd);
@@ -4316,11 +4430,21 @@ function leArr(){
     BAND_INSTS.forEach(([id,name])=>{ const I=INSTS[id], v=cur[k][id], on=v!=='off', td=document.createElement('td'); td.className='arrcell'+(on?'':' off');
       const bt=document.createElement('button'); bt.className='arrtog'; bt.id=`arr-${k}-${id}`; bt.style.setProperty('--ic',I.theme['--accent']); bt.setAttribute('aria-pressed',on); bt.textContent=on?'spielt':'Pause';
       bt.setAttribute('aria-label',`${p.name}, ${name}: ${on?'spielt':'Pause'}`);
-      bt.onclick=()=>{ setCell(k,id,on?'off':''); save(`${p.name}: ${name} ${on?'macht Pause':'spielt'}${link?' (alle „'+p.name.replace(/\s*\d+$/,'')+'“)':''}.`); };
+      // Ein eigenes Muster oder ein Riff bleibt erhalten, wenn man das Instrument kurz auf Pause stellt
+      bt.onclick=()=>{ const sk=k+':'+id; LE.stash=LE.stash||{}; if(on&&v&&typeof v==='object') LE.stash[sk]=v; setCell(k,id,on?'off':(LE.stash[sk]||''));
+        save(`${p.name}: ${name} ${on?'macht Pause':'spielt'}${link?' (alle „'+p.name.replace(/\s*\d+$/,'')+'“)':''}.`); };
       td.appendChild(bt);
-      if(on){ const sel=document.createElement('select'); sel.id=`arrp-${k}-${id}`; sel.innerHTML=opts(I,id); sel.value=v||songPatId(S,id);
-        sel.onchange=()=>{ setCell(k,id,sel.value); save(`${p.name}: ${name} spielt ${sel.options[sel.selectedIndex].textContent.replace('★ ','')}.`); };
-        td.appendChild(sel); }
+      if(on){ const sel=document.createElement('select'); sel.id=`arrp-${k}-${id}`; sel.innerHTML=opts(I,id,true);
+        sel.value=v&&typeof v==='object'?(v.riff?'riff':'own'):v||songPatId(S,id);
+        sel.onchange=()=>{ const x=sel.value;
+          if(x==='own'||x==='riff'){ setCell(k,id,x==='riff'?riffNew(S,I,v):ownFrom(S,I,v)); LE.arrEd={k,id};
+            save(`${p.name}: ${name} – ${x==='riff'?riffWord(id):'Eigenes Muster'}. Bearbeiten unter der Tabelle.`); peShow(); return; }
+          if(LE.arrEd&&LE.arrEd.id===id&&(LE.arrEd.k===k||link&&base(LE.arrEd.k)===base(k))) LE.arrEd=null;
+          setCell(k,id,x==='*'?'':x); save(`${p.name}: ${name} spielt ${sel.options[sel.selectedIndex].textContent.replace('★ ','')}.`); };
+        td.appendChild(sel);
+        if(v&&typeof v==='object'){ const eb=document.createElement('button'); eb.className='btn small arred'; eb.id=`arre-${k}-${id}`;
+          eb.textContent=isEd(k,id)?'wird bearbeitet ↓':'Bearbeiten'; eb.onclick=()=>{ LE.arrEd={k,id}; leArr(); peShow(); }; td.appendChild(eb);
+          if(isEd(k,id)) td.classList.add('editing'); } }
       tr.appendChild(td); });
     if(MC){ const td=document.createElement('td'), notes=melPart(S,secBase(p.name),lenOf(k)).length, on=notes&&cur[k].melody!=='off';
       if(!notes){ td.className='arrcell off'; td.innerHTML='<span class="lbl">keine Noten</span>'; }
@@ -4332,8 +4456,25 @@ function leArr(){
     tb.appendChild(tr);
   });
   $('arrLink').checked=link;
+  // Eigenes Muster oder Riff eines Teils bearbeiten
+  const pe=$('leArrEd'), E=LE.arrEd; pe.innerHTML='';
+  let eo=E&&parts[E.k]&&cur[E.k][E.id];
+  if(!(eo&&typeof eo==='object')){ pe.hidden=true; LE.arrEd=null; return; }
+  // Ohne „gemeinsam ändern“ bekommt dieser Teil seine eigene Kopie
+  if(!link&&parts.some((q,j)=>j!==E.k&&cur[j][E.id]===eo)){ eo=cur[E.k][E.id]=JSON.parse(JSON.stringify(eo)); }
+  pe.hidden=false;
+  const I=INSTS[E.id], nm=BAND_INSTS.find(x=>x[0]===E.id)[1], pn=parts[E.k].name;
+  const same=link?parts.filter((q,j)=>j!==E.k&&base(j)===base(E.k)&&cur[j][E.id]!=='off').map(q=>q.name):[];
+  const eh=document.createElement('div'); eh.className='row peh';
+  eh.innerHTML=`<span class="arrdot" style="background:${I.theme['--accent']}"></span><b>${escH(pn)} · ${nm}: ${eo.riff?riffWord(E.id):'Eigenes Muster'}</b>${same.length?`<span class="lbl">gilt auch für ${same.map(escH).join(', ')}</span>`:''}<span class="sp"></span>`;
+  const fb=document.createElement('button'); fb.className='btn small'; fb.id='leArrEdDone'; fb.textContent='Fertig'; fb.onclick=()=>{ LE.arrEd=null; leArr(); }; eh.appendChild(fb);
+  pe.appendChild(eh);
+  pe.appendChild(patEditor({I,S,key:'arr:'+E.k+':'+E.id,idp:'arrStep-'+E.id,name:pn+', '+nm,get:()=>cur[E.k][E.id],onChange:msg=>{
+    const obj=cur[E.k][E.id]; if(link) parts.forEach((q,j)=>{ if(j!==E.k&&base(j)===base(E.k)&&cur[j][E.id]!=='off') cur[j][E.id]=obj; });
+    S.arr=parts.map((q,j)=>({n:q.name,i:cur[j]})); leSave(msg||`${pn}: ${nm} gespeichert.`); }}));
 }
-$('arrLink').addEventListener('change',e=>{ LE.arrLink=e.target.checked; });
+function peShow(){ requestAnimationFrame(()=>{ const e=$('leArrEd'); if(e&&!e.hidden) e.scrollIntoView({block:'nearest',behavior:'smooth'}); }); }
+$('arrLink').addEventListener('change',e=>{ LE.arrLink=e.target.checked; if(LE.S&&LE.tab==='band') leArr(); });
 function leBand(){
   const S=LE.S, st=liedStyle(S), fe=FEEL[st], fixed=S.meter===3||S.meter===6;
   $('leMel').textContent=melHas(S)?'Melodie bearbeiten':'Melodie schreiben';
@@ -4346,53 +4487,181 @@ function leBand(){
   document.querySelectorAll('#leDrums button').forEach(b=>{ b.setAttribute('aria-pressed',(b.dataset.v==='off')===dOff); b.onclick=()=>{ S.drums=b.dataset.v; leSave(); leRender(); }; });
   const box=$('lePats'); box.innerHTML='';
   BAND_INSTS.forEach(([id,name])=>{
-    const I=INSTS[id], want=S.pats&&S.pats[id], own=!!(want&&typeof want==='object'), cur=own?'own':(want||fe[id]), opts=I.patterns.filter(p=>patOk(p,S.meter));
+    const I=INSTS[id], want=S.pats&&S.pats[id], ob=want&&typeof want==='object'?want:null, own=!!ob, cur=ob?(ob.riff?'riff':'own'):(want||fe[id]), opts=I.patterns.filter(p=>patOk(p,S.meter));
     const row=document.createElement('div'); row.className='lepat';
     const l=document.createElement('span'); l.textContent=name;
     const sel=document.createElement('select'); sel.id='lePat-'+id; sel.setAttribute('aria-label','Muster für '+name);
     opts.forEach(p=>{ const o=document.createElement('option'); o.value=p.id; o.textContent=p.n+(p.id===fe[id]?' (passt zum Stil)':''); sel.appendChild(o); });
     { const o=document.createElement('option'); o.value='own'; o.textContent='Eigenes Muster …'; sel.appendChild(o); }
-    sel.value=own?'own':opts.some(p=>p.id===cur)?cur:(opts[0]&&opts[0].id)||'';
+    if(RIFF_IDS.includes(id)){ const o=document.createElement('option'); o.value='riff'; o.textContent=riffWord(id)+' …'; sel.appendChild(o); }
+    sel.value=own?cur:opts.some(p=>p.id===cur)?cur:(opts[0]&&opts[0].id)||'';
     sel.onchange=()=>{ S.pats={...(S.pats||{})};
       if(sel.value==='own'){ S.pats[id]=ownFrom(S,I); leSave(name+': eigenes Muster – tippe auf die Kästchen.'); }
+      else if(sel.value==='riff'){ S.pats[id]=riffNew(S,I); leSave(name+': '+riffWord(id)+' – tippe in die Kästchen.'); }
       else { if(sel.value===fe[id]) delete S.pats[id]; else S.pats[id]=sel.value; leSave(name+': '+sel.options[sel.selectedIndex].textContent.replace(/ \(.*\)$/,'')); }
       leBand(); };
-    const pv=document.createElement('span'); pv.className='lepv'; const pt=own?{p:want.steps,rh:want.rh,lh:want.lh,hh:want.hh,sn:want.sn,bd:want.bd}:I.patterns.find(p=>p.id===sel.value);
-    if(pt) pv.innerHTML=I.cardCells(pt);
-    row.append(l,sel,pv); if(own) row.appendChild(leOwnEditor(S,I,name)); box.appendChild(row);
+    const pv=document.createElement('span'); pv.className='lepv'; pv.innerHTML=patPreview(I,ob||I.patterns.find(p=>p.id===sel.value));
+    row.append(l,sel,pv);
+    if(own) row.appendChild(patEditor({I,S,key:'song:'+id,idp:'leStep-'+id,name,get:()=>S.pats[id],onChange:msg=>{ leSave(msg||name+': '+(S.pats[id].riff?'Riff':'eigenes Muster')+' gespeichert.'); pv.innerHTML=patPreview(I,S.pats[id]); }}));
+    box.appendChild(row);
   });
   leArr();
   $('leBandNote').textContent=S.meter===3?'Im 3/4-Takt spielt die Band einen Walzer. Für andere Stile stell oben den 4/4-Takt ein.':S.meter===6?'Im 6/8-Takt spielt die Band wiegend in zwei Schlägen pro Takt (Tempo = punktierte Viertel).':S.meter===2?'Im 2/4-Takt spielt jedes Instrument die erste Hälfte seines Musters.':'Tipp: Mit „Abspielen“ oben hörst du sofort, wie es klingt.';
 }
-/* Eigenes Muster: beginnt mit dem Muster, das gerade gilt */
-function ownFrom(S,I){
-  const {gv}=liedPart(S,I,[],stepsOf(S.meter)), o={own:true};
-  for(const f of ['steps','rh','lh','hh','sn','bd']) if(Array.isArray(gv[f])) o[f]=gv[f].slice();
-  if(I.id==='guitar'||I.id==='uke') o.kind=gv.kind||'s';
+/* Eigenes Muster: beginnt mit dem Muster, das gerade gilt (im Arranger: mit dem Muster dieses Teils) */
+function ownFromGv(I,g){
+  const o={own:true}, F=Object.keys(OWN_RE[I.id]);
+  if(g.multi){ for(const f of F) o[f]=g.multi.f[f].slice(); o.bars=g.multi.bars; } else for(const f of F) o[f]=g[f].slice();
+  if(I.id==='guitar'||I.id==='uke') o.kind=g.kind||'s';
   return o;
 }
-function leOwnEditor(S,I,name){
-  const own=S.pats[I.id], n=stepsOf(S.meter), d=document.createElement('div'); d.className='lepown';
-  for(const f of ['steps','rh','lh','hh','sn','bd']) if(own[f]&&own[f].length!==n) own[f]=resize(own[f],n);
-  const done=()=>{ leSave(name+': eigenes Muster gespeichert.'); leBand(); };
-  if(I.editTop) d.appendChild(I.editTop(own,done));
-  const hint=document.createElement('span'); hint.className='lbl'; hint.textContent=I.editHint; d.appendChild(hint);
+function ownFrom(S,I,cell){
+  if(cell&&typeof cell==='object'&&cell.own) return JSON.parse(JSON.stringify(cell));
+  const n=stepsOf(S.meter); let g=liedPart(S,I,[],n).gv;
+  const pt=typeof cell==='string'&&I.patterns.find(p=>p.id===cell);
+  if(pt||g.riff){ g={...g}; delete g.multi; delete g.riff; if(pt) I.applyPattern(g,pt); if(I.meter(g)!==n) I.setMeter(g,n); }
+  return ownFromGv(I,g);
+}
+/* Neuer Riff: leer – oder eine Kopie des Riffs, der gerade gilt */
+function riffNew(S,I,cell){
+  const w=cell&&typeof cell==='object'&&cell.riff?cell:!cell&&S.pats&&S.pats[I.id]&&S.pats[I.id].riff?S.pats[I.id]:null;
+  return w?JSON.parse(JSON.stringify(w)):{riff:true,bars:1,per:stepsOf(S.meter),notes:[]};
+}
+const riffWord=id=>id==='piano'?'Eigener Riff (Noten)':'Eigener Riff (Tab)';
+function riffCfg(id){
+  if(id==='piano') return {piano:true,rows:['R','L'],cols:[RHC,LHC]};
+  if(id==='bass') return {rows:BSN,cols:BCOL,open:BOPEN};
+  const I=INSTS[id]; return {rows:I.strNames,cols:I.strCols,open:I.open};
+}
+/* Notennamen: deutsch (B statt Ais) und mit Oktave wie in der Schule: C, c, c', c'' */
+const deNote=m=>NAMES[mod12(m)].replace('Ais','B');
+function helm(m){ const o=Math.floor(m/12)-1, nm=deNote(m); return o<=2?nm+','.repeat(Math.max(0,2-o)):nm.toLowerCase()+"'".repeat(o-3); }
+function patPreview(I,x){
+  if(!x) return '';
+  if(x.riff){ const k=x.notes.filter(n=>n[2]>=0).length; return `<span class="lbl">${riffWord(I.id).replace('Eigener ','')} · ${x.bars} ${x.bars>1?'Takte':'Takt'} · ${k} ${k===1?'Ton':'Töne'}</span>`; }
+  if(x.own){ const F=Object.keys(OWN_RE[I.id]), B=x.bars||1, per=x[F[0]].length/B, c=f=>x[f]&&x[f].slice(0,per);
+    return I.cardCells({p:c('steps'),rh:c('rh'),lh:c('lh'),hh:c('hh'),sn:c('sn'),bd:c('bd')})+(B>1?`<span class="lbl">Takt 1 von ${B}</span>`:''); }
+  return I.cardCells(x);
+}
+function ownSetBars(id,o,B){
+  const F=Object.keys(OWN_RE[id]), b0=o.bars||1, per=o[F[0]].length/b0;
+  for(const f of F){ const a=o[f], out=[]; for(let k=0;k<B;k++){ const src=k%b0; out.push(...a.slice(src*per,(src+1)*per)); } o[f]=out; }
+  if(B>1) o.bars=B; else delete o.bars;
+}
+function riffSetBars(R,B){
+  const out=[]; for(let k=0;k<B;k++){ const src=k%R.bars; for(const x of R.notes) if(Math.floor(x[0]/R.per)===src) out.push([x[0]+(k-src)*R.per,x[1],x[2]]); }
+  R.notes=out; R.bars=B;
+}
+/* Ton zum Hören, wenn man ihn im Riff einträgt */
+function pePlay(id,m){ try{ ensureAudio(); const t=ac.currentTime+0.02; if(id==='bass') bassVoice(m,t,0.5,0.85); else if(id==='piano') pianoVoice(m,t,0.5,0.8); else pluck(m,t,0.8,0.8); }catch(e){} }
+const PE={};
+/* Editor für ein eigenes Muster (Kästchen je Takt, 1/2/4 Takte) oder einen Riff (Tab-Raster bzw. Noten).
+   o = {I, S, key, idp, name, get:()=>Objekt, onChange(msg)} – Änderungen am Objekt passieren direkt, danach onChange */
+function patEditor(o){
+  const {I,S,key,idp,onChange}=o, id=I.id, n=stepsOf(S.meter), grp=S.meter===6?3:2;
+  const box=document.createElement('div'); box.className='lepown';
+  const st=PE[key]||(PE[key]={sel:null,oct:[60,48]});
   const counts=Array.from({length:n},(_,i)=>S.meter===6?String(i+1):i%2?'+':String(i/2+1));
-  I.editRows(own).forEach((row,ri)=>{
-    const wrap=document.createElement('div'); wrap.className='erow';
-    if(row.label){ const l=document.createElement('span'); l.className='lbl'; l.textContent=row.label; wrap.appendChild(l); }
-    const st=document.createElement('div'); st.className='steps'; st.style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;
-    row.arr.forEach((v,i)=>{
-      const b=document.createElement('button'); b.className='step'+(v!=='-'?' on':'')+(i%(S.meter===6?3:2)===0?' beat':''); b.id=`leStep-${I.id}-${ri}-${i}`;
-      b.textContent=v==='-'?'–':row.glyph(v); b.setAttribute('aria-label',`${name}, Kästchen ${i+1}: ${row.words[v]||v}`);
-      b.onclick=()=>{ row.arr[i]=row.cycle[(row.cycle.indexOf(row.arr[i])+1)%row.cycle.length]; done(); };
-      st.appendChild(b);
-    });
-    wrap.appendChild(st);
-    const cn=document.createElement('div'); cn.className='counts'; cn.style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;
-    cn.innerHTML=counts.map(x=>`<span>${x}</span>`).join(''); wrap.appendChild(cn); d.appendChild(wrap);
-  });
-  return d;
+  const done=msg=>{ onChange(msg); render(); };
+  const top=(B,setB,copy,clear)=>{
+    const d=document.createElement('div'); d.className='row petop';
+    d.innerHTML=`<span class="lbl">Länge:</span><div class="seg" id="${idp}-bars"><button data-b="1">1 Takt</button><button data-b="2">2 Takte</button><button data-b="4">4 Takte</button></div>`;
+    d.querySelectorAll('button').forEach(b=>{ b.setAttribute('aria-pressed',+b.dataset.b===B); b.onclick=()=>{ if(+b.dataset.b!==B) setB(+b.dataset.b); }; });
+    if(copy){ const c=document.createElement('button'); c.className='btn small'; c.id=idp+'-copy'; c.textContent='Takt 1 in alle Takte kopieren'; c.onclick=copy; d.appendChild(c); }
+    if(clear){ const c=document.createElement('button'); c.className='btn small'; c.id=idp+'-clear'; c.textContent='Alles löschen';
+      c.onclick=()=>{ if(c.dataset.arm) clear(); else { c.dataset.arm='1'; c.textContent='Wirklich alles löschen?'; } }; d.appendChild(c); }
+    return d; };
+  const hintEl=t=>{ const h=document.createElement('span'); h.className='lbl'; h.textContent=t; return h; };
+  function renderOwn(obj){
+    const F=Object.keys(OWN_RE[id]), B=obj.bars||1; let per=obj[F[0]].length/B;
+    if(per!==n){ for(const f of F){ const a=obj[f], out=[]; for(let k=0;k<B;k++) out.push(...resize(a.slice(k*per,(k+1)*per),n)); obj[f]=out; } per=n; }
+    if(I.editTop) box.appendChild(I.editTop(obj,()=>done()));
+    box.appendChild(top(B,b=>{ ownSetBars(id,obj,b); done(`${o.name}: Muster über ${b} ${b>1?'Takte':'Takt'}.`); },
+      B>1?()=>{ ownSetBars(id,obj,1); ownSetBars(id,obj,B); done(`${o.name}: Takt 1 in alle Takte kopiert.`); }:null,null));
+    box.appendChild(hintEl(I.editHint+(B>1?` Das Muster läuft über ${B} Takte und fängt in jedem Teil mit Takt 1 an.`:'')));
+    for(let k=0;k<B;k++){
+      const blk=document.createElement('div'); blk.className=B>1?'pebar':'erows';
+      if(B>1){ const h=document.createElement('div'); h.className='pehd'; h.textContent='Takt '+(k+1); blk.appendChild(h); }
+      const view={kind:obj.kind}; F.forEach(f=>view[f]=obj[f].slice(k*n,(k+1)*n));
+      I.editRows(view).forEach((row,ri)=>{ const f=F[ri];
+        const wrap=document.createElement('div'); wrap.className='erow';
+        if(row.label){ const l=document.createElement('span'); l.className='lbl'; l.textContent=row.label; wrap.appendChild(l); }
+        const sg=document.createElement('div'); sg.className='steps'; sg.style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;
+        row.arr.forEach((v,i)=>{ const j=k*n+i;
+          const b=document.createElement('button'); b.className='step'+(v!=='-'?' on':'')+(i%grp===0?' beat':''); b.id=`${idp}-${ri}-${j}`;
+          b.textContent=v==='-'?'–':row.glyph(v); b.setAttribute('aria-label',`${o.name}, ${B>1?'Takt '+(k+1)+', ':''}Kästchen ${i+1}: ${row.words[v]||v}`);
+          b.onclick=()=>{ obj[f][j]=row.cycle[(row.cycle.indexOf(obj[f][j])+1)%row.cycle.length]; done(); };
+          sg.appendChild(b); });
+        wrap.appendChild(sg);
+        const cn=document.createElement('div'); cn.className='counts'; cn.style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;
+        cn.innerHTML=counts.map(x=>`<span>${x}</span>`).join(''); wrap.appendChild(cn); blk.appendChild(wrap); });
+      box.appendChild(blk);
+    }
+  }
+  function renderRiff(R){
+    const C=riffCfg(id), rows=C.rows.length, order=C.piano?[0,1]:[...Array(rows).keys()].reverse();
+    if(R.per!==n){ R.notes=R.notes.map(x=>{ const b=Math.floor(x[0]/R.per), i=x[0]%R.per; return i<n?[b*n+i,x[1],x[2]]:null; }).filter(Boolean); R.per=n; }
+    const B=R.bars; if(st.sel&&st.sel.s>=B*n) st.sel=null;
+    box.appendChild(top(B,b=>{ riffSetBars(R,b); done(`${o.name}: Riff über ${b} ${b>1?'Takte':'Takt'}.`); },
+      B>1?()=>{ riffSetBars(R,1); riffSetBars(R,B); done(`${o.name}: Takt 1 in alle Takte kopiert.`); }:null,
+      R.notes.length?()=>{ R.notes=[]; st.sel=null; done(`${o.name}: Riff gelöscht.`); }:null));
+    box.appendChild(hintEl(C.piano?'Tipp in ein Kästchen und wähl den Ton. Oben spielt die rechte Hand, unten die linke. Ein Ton klingt bis zum nächsten Ton in seiner Zeile – oder bis ■ (Stopp). Die Akkorde des Liedes ändern daran nichts.'
+      :`Wie eine Tabulatur: oben die höchste Saite, unten die tiefste. Tipp in ein Kästchen und wähl den Bund (0 = leere Saite). Ein Ton klingt bis zum nächsten Ton${id==='bass'?'':' auf seiner Saite'} – oder bis ■ (Stopp). Die Akkorde des Liedes ändern daran nichts.`));
+    const map=new Map(R.notes.map(x=>[x[0]+':'+x[1],x[2]])), hold=new Set();
+    for(const x of riffNotes(id,R)) for(let j=1;j<x.len;j++) hold.add((x.s+j)+':'+x.r);
+    const rowName=r=>C.piano?(r?'Linke Hand':'Rechte Hand'):C.rows[r]+'-Saite', val=v=>v==null?'leer':v<0?'Stopp':C.piano?helm(v):'Bund '+v;
+    for(let k=0;k<B;k++){
+      const blk=document.createElement('div'); blk.className='pebar';
+      const h=document.createElement('div'); h.className='pehd'; h.textContent=B>1?'Takt '+(k+1):'1 Takt'; blk.appendChild(h);
+      const gr=document.createElement('div'); gr.className='tabgrid'; gr.style.gridTemplateColumns=`24px repeat(${n},minmax(0,1fr))`;
+      for(const r of order){
+        const lb=document.createElement('span'); lb.className='tlab'; lb.textContent=C.rows[r]; lb.style.color=C.cols[r]; gr.appendChild(lb);
+        for(let i=0;i<n;i++){ const s0=k*n+i, kk=s0+':'+r, v=map.get(kk), b=document.createElement('button');
+          b.className='tcell'+(v!=null?(v<0?' stop':' on'):'')+(hold.has(kk)&&v==null?' hold':'')+(i%grp===0?' beat':'')+(st.sel&&st.sel.s===s0&&st.sel.r===r?' sel':'');
+          b.style.setProperty('--sc',C.cols[r]); b.id=`${idp}-${r}-${s0}`;
+          b.innerHTML=v==null?'':`<span>${v<0?'■':C.piano?escH(helm(v)):v}</span>`;
+          b.setAttribute('aria-label',`${rowName(r)}, Takt ${k+1}, ${counts[i]}: ${val(v)}`);
+          b.onclick=()=>{ st.sel=st.sel&&st.sel.s===s0&&st.sel.r===r?null:{s:s0,r}; if(C.piano&&v!=null&&v>=0) st.oct[r]=v-mod12(v); render(); };
+          gr.appendChild(b); }
+      }
+      gr.appendChild(document.createElement('span'));
+      counts.forEach(c=>{ const x=document.createElement('span'); x.className='tcnt'; x.textContent=c; gr.appendChild(x); });
+      blk.appendChild(gr);
+      if(st.sel&&Math.floor(st.sel.s/n)===k) blk.appendChild(picker(R,C,map,rowName,val));
+      box.appendChild(blk);
+    }
+  }
+  function picker(R,C,map,rowName,val){
+    const {s:s0,r}=st.sel, cur=map.get(s0+':'+r), d=document.createElement('div'); d.className='tpick'; d.id=idp+'-pick';
+    const set=v=>{ const nn=R.notes.filter(x=>!(x[0]===s0&&x[1]===r)); if(v!=null) nn.push([s0,r,v]); nn.sort((a,b)=>a[0]-b[0]||a[1]-b[1]); R.notes=nn;
+      if(v!=null&&v>=0) pePlay(id,C.piano?v:C.open[r]+v);
+      // gleich weiter zum nächsten Kästchen – so tippt man einen Riff schnell ein
+      if(v!=null) st.sel=s0+1<R.bars*n?{s:s0+1,r}:null;
+      done(); };
+    const lb=document.createElement('div'); lb.className='lbl'; lb.textContent=`${rowName(r)} · Takt ${Math.floor(s0/n)+1}, Zählzeit ${counts[s0%n]} · jetzt: ${val(cur)}`; d.appendChild(lb);
+    const g=document.createElement('div'); g.className='tfrets';
+    if(C.piano){
+      const oc=st.oct[r], orow=document.createElement('div'); orow.className='row';
+      const mk=(t,dd,lab)=>{ const b=document.createElement('button'); b.className='btn small'; b.textContent=t; b.setAttribute('aria-label',lab); b.id=`${idp}-oct${dd>0?'up':'down'}`;
+        b.disabled=dd<0?oc<=24:oc>=96; b.onclick=()=>{ st.oct[r]=oc+dd; render(); }; return b; };
+      const ol=document.createElement('span'); ol.className='lbl'; ol.textContent=`Oktave ${helm(oc)} bis ${helm(oc+11)}`;
+      orow.append(mk('‹',-12,'Oktave tiefer'),ol,mk('›',12,'Oktave höher')); d.appendChild(orow);
+      for(let j=0;j<12;j++){ const m=oc+j, b=document.createElement('button'); b.className=(isBlackKey(m)?'blk':'')+(cur===m?' on':''); b.id=`${idp}-n${m}`;
+        b.innerHTML=`<b>${escH(helm(m))}</b>`; b.setAttribute('aria-label',helm(m)); b.onclick=()=>set(m); g.appendChild(b); }
+    } else {
+      for(let f=0;f<=RIFF_MAXF;f++){ const b=document.createElement('button'); b.className=cur===f?'on':''; b.id=`${idp}-f${f}`;
+        b.innerHTML=`<b>${f}</b><small>${deNote(C.open[r]+f)}</small>`; b.setAttribute('aria-label',`Bund ${f}, Ton ${deNote(C.open[r]+f)}`); b.onclick=()=>set(f); g.appendChild(b); }
+    }
+    d.appendChild(g);
+    const act=document.createElement('div'); act.className='row';
+    const ab=(t,idx,fn)=>{ const b=document.createElement('button'); b.className='btn small'; b.textContent=t; b.id=idp+'-'+idx; b.onclick=fn; act.appendChild(b); };
+    ab('■ Stopp','stop',()=>set(-1)); ab('Leeren','none',()=>set(null)); ab('Fertig','done',()=>{ st.sel=null; render(); });
+    d.appendChild(act);
+    return d;
+  }
+  function render(){ box.innerHTML=''; const obj=o.get(); if(!obj) return; if(obj.riff) renderRiff(obj); else renderOwn(obj); }
+  render();
+  return box;
 }
 const LE_STEPS={4:[1,2,4,8,12,16,24,32],3:[1,2,3,6,9,12,18,24],2:[1,2,4,6,8,12,16],6:[1.5,3,6,9,12,18,24]};
 /* Länge in Vierteln als Text: Takte, halbe Takte (4/4, 6/8) oder Schläge */
@@ -4563,13 +4832,15 @@ function drumSym(k,x,y,r,col,ink){
   else { g.beginPath(); g.arc(x,y,r*(k==='snare'?0.9:0.75),0,7); g.fill(); }
 }
 /* Fill-in im letzten Takt vor jedem neuen Teil, Crash auf der Eins des Teils, Schlussbecken – im Instrument und im Playback gleich */
-function drumFills(items,fr,n,cmp){
+function drumFills(items,fr,n,cmp,gv){
   const st=fr.bar/n, at=t=>{ const c=fr.timeline.find(x=>x.start<=t+1e-6&&x.end>t+1e-6); return c&&c.c; }, fills=[];
+  // Eigenes Muster über 2 oder 4 Takte: das Fill schreibt man selbst
+  const ownLong=c=>{ const a=c&&c.arr&&c.arr.drums; return a&&typeof a==='object'?(a.bars||1)>1:!a&&!!(gv&&gv.multi); };
   const kind=nm=>secKind(nm);
   fr.secs.forEach((sc,i)=>{
     const t0=sc.step*st, c=at(t0);
     if(i>0&&!arrOff(c,'drums')){
-      const prev=at(t0-st*0.5); if(prev&&!arrOff(prev,'drums')&&t0>=fr.bar){
+      const prev=at(t0-st*0.5); if(prev&&!arrOff(prev,'drums')&&!ownLong(prev)&&t0>=fr.bar){
         const big=['chorus','outro'].includes(kind(sc.name)), len=(cmp?3:2)*(big&&!cmp&&n>=6?2:1)*st, fs=t0-len;
         for(let j=items.length-1;j>=0;j--) if(items[j].start>=fs-1e-6&&items[j].start<t0-1e-6) items.splice(j,1);
         const inc=cmp?st:st/2, slots=[]; for(let x=fs;x<t0-1e-6;x+=inc) slots.push(x);
@@ -4641,7 +4912,7 @@ const DRUMS={
       }
     });
     // Lieder mit Teilen: Crash auf der Eins jedes Teils, kleines Fill-in davor, Schlussbecken
-    if(fr.secs.length) drumFills(items,fr,n,cmp);
+    if(fr.secs.length) drumFills(items,fr,n,cmp,gv);
     fr.drums=fr.drums.filter(d=>d.k==='stick');
     return finishSong('',items,acc,fr,{hasAcc:true});
   },
@@ -5242,7 +5513,7 @@ function renderPalette(){
     const meter=pt.m==='68'?' · 6/8':(pt.p||pt.rh||pt.hh).length===6?' · 3/4':'';
     b.innerHTML=`<span class="pn"><span></span><span class="lv" style="--lc:${L.c}" title="${L.t}">${lv}</span></span>${INST.cardCells(pt)}`;
     b.querySelector('.pn span').textContent=pt.n+meter;
-    b.onclick=()=>{ INST.applyPattern(gv,pt); if(gv.lockN&&INST.meter(gv)!==gv.lockN) INST.setMeter(gv,gv.lockN); if(!gv.lockN) gv.compound=pt.m==='68'; changed(); };
+    b.onclick=()=>{ delete gv.multi; delete gv.riff; INST.applyPattern(gv,pt); if(gv.lockN&&INST.meter(gv)!==gv.lockN) INST.setMeter(gv,gv.lockN); if(!gv.lockN) gv.compound=pt.m==='68'; changed(); };
     pg.appendChild(b);
   });
 }
@@ -5271,7 +5542,7 @@ function renderBuilder(){
   $('addBars').hidden=!(n>=slotN&&slotN<16);
   $('clearChords').hidden=!n;
   document.querySelectorAll('#repsSeg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===gv.reps));
-  document.querySelectorAll('.pcard').forEach(b=>{ const pt=INST.patterns.find(x=>x.id===b.dataset.id); b.setAttribute('aria-pressed',INST.isPattern(gv,pt)); });
+  document.querySelectorAll('.pcard').forEach(b=>{ const pt=INST.patterns.find(x=>x.id===b.dataset.id); b.setAttribute('aria-pressed',!gv.multi&&!gv.riff&&INST.isPattern(gv,pt)); });
   const io=$('instOpts'); io.innerHTML=''; if(INST.opts){ io.appendChild(INST.opts(gv)); io.hidden=false; } else io.hidden=true;
   renderEditor();
 }
@@ -5286,6 +5557,10 @@ function renderEditor(){
   se.appendChild(top);
   if(INST.editTop) se.appendChild(INST.editTop(gv));
   const hint=document.createElement('span'); hint.className='lbl'; hint.textContent=`${n} Kästchen sind 1 Takt. `+INST.editHint; se.appendChild(hint);
+  if(gv.riff||gv.multi){ const h=document.createElement('p'); h.className='lenote'; h.id='multiNote';
+    h.textContent=gv.riff?'Dieses Lied spielt hier einen eigenen Riff mit festen Tönen. Ändern kannst du ihn im Lied-Editor unter „Begleitung“. Wählst du oben ein Muster, übst du stattdessen das.'
+      :`Eigenes Muster über ${gv.multi.bars} Takte. Hier änderst du Takt 1 – alle Takte im Lied-Editor unter „Begleitung“.`;
+    se.appendChild(h); if(gv.riff) return; }
   INST.editRows(gv).forEach((row,ri)=>{
     const wrap=document.createElement('div'); wrap.className='erow';
     if(row.label){ const l=document.createElement('span'); l.className='lbl'; l.textContent=row.label; wrap.appendChild(l); }
@@ -5293,7 +5568,9 @@ function renderEditor(){
     row.arr.forEach((v,i)=>{
       const b=document.createElement('button'); b.className='step'+(v!=='-'?' on':'')+(i%2===0?' beat':''); b.id=`step${ri}-${i}`;
       b.textContent=v==='-'?'–':row.glyph(v); b.setAttribute('aria-label',`Kästchen ${i+1}: ${row.words[v]||v}`);
-      b.onclick=()=>{ row.arr[i]=row.cycle[(row.cycle.indexOf(row.arr[i])+1)%row.cycle.length]; changed(); };
+      b.onclick=()=>{ row.arr[i]=row.cycle[(row.cycle.indexOf(row.arr[i])+1)%row.cycle.length];
+        if(gv.multi){ const M=gv.multi; for(const f in M.f) for(let j=0;j<Math.min(M.per,gv[f].length);j++) M.f[f][j]=gv[f][j]; }
+        changed(); };
       st.appendChild(b);
     });
     wrap.appendChild(st);
@@ -5312,7 +5589,7 @@ $('clearChords').onclick=()=>{ gv.chords=[]; selSlot=0; slotN=4; changed(); };
 /* Im Spieler geändertes Muster wird zum eigenen Muster des Liedes (gilt dann auch für Gesang und beim Teilen) */
 $('patToLied').onclick=()=>{
   const S=meta&&meta.lied; if(!S||!gv) return;
-  const r=ownPat(INST.id,{steps:gv.steps,rh:gv.rh,lh:gv.lh,hh:gv.hh,sn:gv.sn,bd:gv.bd,kind:gv.kind}); if(!r) return;
+  const r=gv.riff?riffPat(INST.id,gv.riff):ownPat(INST.id,ownFromGv(INST,gv)); if(!r) return;
   S.pats={...(S.pats||{}),[INST.id]:r}; const ok=S.demo||storeLied(S);
   $('patToLied').textContent=ok?'Gespeichert ✓':'Speichern geht hier nicht';
 };
@@ -6383,6 +6660,9 @@ const LE_HELP=[
   ['Tempo, Takt, Tonart','Stell das Tempo ein oder tippe „Tempo antippen“ im Takt des Liedes. „Tonart verschieben“ setzt alle Akkorde höher oder tiefer – z. B. in eine leichtere Tonart.'],
   ['Takte','Im Schritt „Takte“ steht jeder Akkord mit seiner Länge. Mit − und + änderst du sie, mit × entfernst du einen Akkord (↺ holt ihn zurück). „Alle 1 Takt“ und „Alle 2 Takte“ setzen alle auf einmal.'],
   ['Übertragen','Hast du eine Strophe oder einen Refrain fertig eingestellt, tippe auf „Auf alle Strophen übertragen“ bzw. „Auf alle Refrains übertragen“. Die anderen Abschnitte übernehmen Längen und entfernte Akkorde.'],
+  ['Muster über mehrere Takte','Wähl bei einem Instrument „Eigenes Muster …“ und darunter die Länge: 1, 2 oder 4 Takte. Beim Verlängern wird das Bisherige wiederholt – dann änderst du nur, was anders ist. Das Muster fängt in jedem Teil wieder mit Takt 1 an.'],
+  ['Eigener Riff','Für Bass, Gitarre, Ukulele und Klavier: „Eigener Riff …“ spielt feste Töne statt Akkordtönen. Im Tab-Raster ist oben die höchste Saite. Tipp in ein Kästchen und wähl den Bund – danach geht es von selbst ein Kästchen weiter. Ein Ton klingt bis zum nächsten Ton oder bis ■ Stopp.'],
+  ['Arranger','Im Arranger bekommt jeder Teil auf Wunsch ein eigenes Muster oder einen eigenen Riff („Eigenes Muster …“ bzw. „Eigener Riff …“ in der Zelle). Bearbeitet wird im Feld unter der Tabelle. Mit „Gleiche Teile gemeinsam ändern“ gilt er z. B. für alle Refrains.'],
   ['Klaviermelodie','Im Schritt „Begleitung“ schreibst du mit „Melodie schreiben“ eine eigene Melodie zum Lied. Dann spielt sie bei allen Instrumenten mit, hat einen Regler im Mischpult und eine Spalte im Arranger: Dort steht „spielt“, wo Noten stehen.'],
   ['Exportieren','„Export“ macht ein Blatt für die Klasse. Du wählst aus, was darauf steht: Liedtext mit Akkorden, Akkordfolge ohne Text, Griffbilder für Gitarre oder Ukulele, die Muster jedes Instruments je Teil und die Übersicht, wer wann spielt. „PDF teilen“ öffnet am iPhone das Teilen-Menü – zum Drucken, Sichern oder Verschicken.']
 ];
@@ -6479,8 +6759,8 @@ function shapeSvg(sh,SN){
 function printPat(S,parts,k,id){
   if(id==='drums'&&S.drums==='off') return null;
   const a=parts.length?partArr(S,parts,parts[k].li):null, v=a&&a[id]||songPatId(S,id); if(v==='off') return null;
-  const I=INSTS[id], own=S.pats&&S.pats[id]&&typeof S.pats[id]==='object'?S.pats[id]:null;
-  if(v==='own'&&own) return {n:'Eigenes Muster',own:true,...own,p:own.steps,k:own.kind};
+  const I=INSTS[id], own=S.pats&&S.pats[id]&&typeof S.pats[id]==='object'?S.pats[id]:null, ob=typeof v==='object'?v:v==='*'?own:null;
+  if(ob) return ob.riff?{n:riffWord(id),riff:ob}:{n:'Eigenes Muster',own:true,...ob,p:ob.steps,k:ob.kind};
   return I.patterns.find(p=>p.id===v&&patOk(p,S.meter))||I.patterns.find(p=>p.id===FEEL[liedStyle(S)][id]&&patOk(p,S.meter))||I.patterns.find(p=>patOk(p,S.meter))||I.patterns[0];
 }
 const cutM=(a,S)=>S.meter===2&&a.length===8?a.slice(0,4):a;
@@ -6488,10 +6768,24 @@ function countRow(n,S){ return Array.from({length:n},(_,i)=>S.meter===6?String(i
 /* Muster eines Instruments als Raster (gleiche Zeichen wie im Instrument) */
 function patGv(I,pt){ const g=I.defaultGv(); if(pt.own){ for(const f of ['steps','rh','lh','hh','sn','bd']) if(pt[f]) g[f]=pt[f].slice(); if(pt.kind) g.kind=pt.kind; } else I.applyPattern(g,pt); return g; }
 function patTable(I,pt,S,used){
-  const rows=I.editRows(patGv(I,pt)), n=cutM(rows[0].arr,S).length, grp=S.meter===6?3:2;
-  let h='<table class="ps-dt"><tr><th></th>'+countRow(n,S).map(c=>`<td>${c}</td>`).join('')+'</tr>';
-  for(const r of rows){ h+=`<tr><th>${escH(r.label||I.label)}</th>`+cutM(r.arr,S).map((v,i)=>{ if(v!=='-'&&r.words&&r.words[v]) used.set(r.glyph(v),r.words[v]); return `<td${i%grp===0?' class="b"':''}>${v==='-'?'':escH(r.glyph(v))}</td>`; }).join('')+'</tr>'; }
-  return h+'</table>';
+  if(pt.riff) return riffTable(I,pt.riff,S,used);
+  const all=I.editRows(patGv(I,pt)), B=pt.own&&pt.bars>1?pt.bars:1, per=all[0].arr.length/B, grp=S.meter===6?3:2; let out='';
+  for(let k=0;k<B;k++){ const rows=all.map(r=>({...r,arr:r.arr.slice(k*per,(k+1)*per)})), n=cutM(rows[0].arr,S).length;
+    let h=`<table class="ps-dt"><tr><th>${B>1?'Takt '+(k+1):''}</th>`+countRow(n,S).map(c=>`<td>${c}</td>`).join('')+'</tr>';
+    for(const r of rows){ h+=`<tr><th>${escH(r.label||I.label)}</th>`+cutM(r.arr,S).map((v,i)=>{ if(v!=='-'&&r.words&&r.words[v]) used.set(r.glyph(v),r.words[v]); return `<td${i%grp===0?' class="b"':''}>${v==='-'?'':escH(r.glyph(v))}</td>`; }).join('')+'</tr>'; }
+    out+=h+'</table>'; }
+  return out;
+}
+/* Riff als Tabulatur (Bund je Saite) bzw. mit Notennamen (Klavier), ein Takt je Tabelle */
+function riffTable(I,R,S,used){
+  const C=riffCfg(I.id), n=R.per, grp=S.meter===6?3:2, order=C.piano?[0,1]:[...C.rows.keys()].reverse(), map=new Map(R.notes.map(x=>[x[0]+':'+x[1],x[2]])); let out='';
+  if(!C.piano) used.set('0–12','Bund (0 = leere Saite)');
+  if(R.notes.some(x=>x[2]<0)) used.set('■','Stopp');
+  for(let k=0;k<R.bars;k++){
+    let h=`<table class="ps-dt ps-tab"><tr><th>${R.bars>1?'Takt '+(k+1):''}</th>`+countRow(n,S).map(c=>`<td>${c}</td>`).join('')+'</tr>';
+    for(const r of order){ h+=`<tr><th>${escH(C.rows[r])}</th>`; for(let i=0;i<n;i++){ const v=map.get((k*n+i)+':'+r); h+=`<td${i%grp===0?' class="b"':''}>${v==null?'':v<0?'■':C.piano?escH(helm(v)):v}</td>`; } h+='</tr>'; }
+    out+=h+'</table>'; }
+  return out;
 }
 const PRINT_OPTS=[
   ['Liedblatt',[['head','Kopf mit Name, Klasse, Datum'],['lyrics','Liedtext mit Akkorden'],['chart','Akkordfolge ohne Text']]],
@@ -6546,7 +6840,7 @@ function printHTML(S,opt){
   const parts=liedParts(P), rowsP=parts.length?parts:[{li:-1,name:'Ganzes Lied'}];
   for(const [id,name] of BAND_INSTS){ if(!opt[id]) continue;
     const I=INSTS[id], groups=[], used=new Map();
-    rowsP.forEach((p,k)=>{ const pt=printPat(S,parts,k,id), key=pt?(pt.own?'own':pt.id):'off'; let g=groups.find(x=>x.key===key); if(!g){ g={key,pt,names:[]}; groups.push(g); } if(!g.names.includes(p.name)) g.names.push(p.name); });
+    rowsP.forEach((p,k)=>{ const pt=printPat(S,parts,k,id), key=pt?(pt.own||pt.riff?'o'+JSON.stringify(pt):pt.id):'off'; let g=groups.find(x=>x.key===key); if(!g){ g={key,pt,names:[]}; groups.push(g); } if(!g.names.includes(p.name)) g.names.push(p.name); });
     let h=groups.map(g=>`<div class="ps-groove"><div class="ps-gh"><b>${g.pt?escH(g.pt.n):'Pause'}</b> · ${g.names.map(escH).join(', ')}</div>${g.pt?patTable(I,g.pt,S,used):''}</div>`).join('');
     if(id==='drums'&&S.drums==='off') h='<p>Das Schlagzeug spielt in diesem Lied nicht mit.</p>';
     const leg=[...used].map(([gl,w])=>`${escH(gl)} ${escH(w)}`).join(' · ');
