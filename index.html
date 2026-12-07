@@ -4,6 +4,12 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="fonts/fonts.css">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Bandlauf">
+<meta name="theme-color" content="#0d0f17">
 <style>
 /* Layout: optional instrument picker, then a library (cards with mini previews) and a player: settings strip, foldable chord/pattern builder, running band + instrument view, round transport */
 :root{
@@ -678,13 +684,19 @@ body.present .stage{position:fixed;inset:0;border:0;border-radius:0;min-height:0
 #edStatus{min-height:15px;font-size:12px}
 .edstage{flex:1 1 0;min-height:180px;position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--border);background:#0d0b22;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #edCv{display:block;width:100%;height:100%;touch-action:none}
+.edkeys{flex:none;display:flex;gap:6px;align-items:stretch;height:clamp(72px,18vh,136px)}
+.edkeys[hidden]{display:none}
+#edKCv{flex:1 1 0;min-width:0;height:100%;display:block;border-radius:12px;background:#07060f;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}
+.edkeys .koct{flex:none;width:38px;min-height:0;padding:0;justify-content:center;border-radius:12px}
+#edKbBtn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+@media (max-height:520px){ .edstage{min-height:110px} .edkeys{height:66px} }
 #edStrip{flex:none}
 #edSetToggle{display:none}
 #edSetToggle[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
 @media (max-width:699px),(max-height:699px){
   #edSetToggle{display:inline-flex}
   #editor:not(.set-open) #edStrip{display:none}
-  #editor.set-open .edstage{display:none}
+  #editor.set-open .edstage,#editor.set-open .edkeys{display:none}
   #editor.set-open #edStrip{flex:1 1 auto;overflow-y:auto;align-content:flex-start}
 }
 .edbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
@@ -953,12 +965,14 @@ body.present .stage{position:fixed;inset:0;border:0;border-radius:0;min-height:0
     <div class="group"><span class="lbl">Melodie</span><div class="row"><button class="btn small danger" id="edDelMel">Löschen</button></div></div>
   </div>
   <div class="edstage" id="edStage"><canvas id="edCv" aria-label="Notenraster. Tippe, um eine Note zu setzen."></canvas></div>
+  <div class="edkeys" id="edKeys"><button class="btn koct" id="edKDown" aria-label="Klaviatur eine Oktave tiefer" title="Eine Oktave tiefer"><svg viewBox="0 0 16 16"><path d="M10.5 2L4.5 8l6 6 1.4-1.4L7.3 8l4.6-4.6z"/></svg></button><canvas id="edKCv" aria-label="Klaviatur zum Einspielen"></canvas><button class="btn koct" id="edKUp" aria-label="Klaviatur eine Oktave höher" title="Eine Oktave höher"><svg viewBox="0 0 16 16"><path d="M5.5 2l6 6-6 6-1.4-1.4L8.7 8 4.1 3.4z"/></svg></button></div>
   <div class="edbar">
     <button class="round" id="edStart" aria-label="An den Anfang"><svg viewBox="0 0 16 16"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg></button>
     <button class="round play" id="edPlay" aria-label="Abspielen"><svg viewBox="0 0 16 16" id="edPlayIcon"><path d="M4.5 2.5l9 5.5-9 5.5z"/></svg></button>
     <button class="round rec" id="edRec" aria-label="Aufnehmen" aria-pressed="false"><span class="dot"></span></button>
     <div class="seg edhand" id="edHand" aria-label="Hand"><button data-v="L">Links</button><button data-v="R">Rechts</button></div>
     <span class="sp"></span>
+    <button class="btn" id="edKbBtn" aria-pressed="true" aria-label="Klaviatur ausblenden" title="Klaviatur ein- und ausblenden"><svg viewBox="0 0 16 16"><path fill-rule="evenodd" d="M1 3h14v10H1zM2.4 4.4v7.2h11.2V4.4z"/><path d="M4.3 4.4h1.6v4.1H4.3zM7.2 4.4h1.6v4.1H7.2zM10.1 4.4h1.6v4.1h-1.6zM4.85 8.5h.5v3.1h-.5zM7.75 8.5h.5v3.1h-.5zM10.65 8.5h.5v3.1h-.5z"/></svg><span class="bt">Klaviatur</span></button>
     <button class="btn" id="edUndo" aria-label="Rückgängig"><svg viewBox="0 0 16 16"><path d="M6 3L1.5 7 6 11V8.2c3.4 0 5.6.9 7.5 3.8-.6-3.9-3-6.5-7.5-6.9z"/></svg><span class="bt">Rückgängig</span></button>
     <button class="btn" id="edSwap" aria-label="Andere Hand"><svg viewBox="0 0 16 16"><path d="M4 2L1 5l3 3V6h8V4H4zM12 8l3 3-3 3v-2H4v-2h8z"/></svg><span class="bt">Andere Hand</span></button>
     <button class="btn" id="edCopy" aria-label="Kopieren" title="Kopieren (Strg/⌘+C)"><svg viewBox="0 0 16 16"><path d="M5 1.5h8.5V11H11V4H5zM2.5 5H10v9.5H2.5z"/></svg><span class="bt">Kopieren</span></button>
@@ -2943,6 +2957,91 @@ function edDraw(){
     eg.fillText(W<560?'Tippe ins Raster – oder drück ●':'Tippe ins Raster für eine Note – oder drück ● zum Aufnehmen.',(kb+W)/2,ru+34); }
 }
 
+/* ---------- Klaviatur unter dem Raster: Töne einspielen und hören ----------
+   Tippen/Klicken (auch mit mehreren Fingern, Wischen = Glissando). Die Computer-Tastatur (A, W, S …) spielt ab dem
+   ersten C der Klaviatur. Jede Hand hat ihre eigene Lage: links eine Oktave tiefer. Beim Abspielen leuchten die Töne mit. */
+const edKCv=$('edKCv'), kg=edKCv.getContext('2d'), EK_KEY='bandlauf-ed-klaviatur';
+const EK={on:true,lo:60,mem:{L:48,R:60},W:0,H:0,ww:0,keys:[],ptr:new Map(),kb:new Map()};
+try{ EK.on=localStorage.getItem(EK_KEY)!=='0'; }catch(e){}
+const EK_LET={};
+for(const [k,m] of Object.entries(PKB)) if(k!=='y') EK_LET[m-60]=k.toUpperCase();
+function ekLayout(){
+  const r=edKCv.getBoundingClientRect(); if(!r.width||!r.height){ EK.W=0; return false; }
+  const d=Math.min(2,devicePixelRatio||1), cw=Math.round(r.width*d), ch=Math.round(r.height*d);
+  if(edKCv.width!==cw||edKCv.height!==ch){ edKCv.width=cw; edKCv.height=ch; }
+  kg.setTransform(d,0,0,d,0,0); EK.W=r.width; EK.H=r.height;
+  const nw=Math.max(7,Math.min(22,Math.floor(EK.W/(matchMedia('(pointer:coarse)').matches?40:34)))), ww=EK.W/nw;
+  for(let tries=0;tries<9;tries++){
+    const keys=[]; let m=EK.lo;
+    for(let i=0;i<nw;m++) if(!isBlackKey(m)){ keys.push({m,x:i*ww,w:ww,black:false}); i++; }
+    if(keys[keys.length-1].m>PMAX&&EK.lo>24){ EK.lo-=12; continue; }
+    const top=keys[keys.length-1].m, bw=ww*0.6;
+    for(const k of keys.slice()) if(isBlackKey(k.m+1)&&k.m+1<top) keys.push({m:k.m+1,x:k.x+ww-bw/2,w:bw,black:true});
+    EK.keys=keys; EK.ww=ww; break;
+  }
+  return true;
+}
+function ekSounding(){ const s=new Map(), P=ED.play; if(!P||!ac) return s; const b=edPlayBeat(); if(b<P.from) return s;
+  for(const n of P.notes){ if(n.t>b) break; if(b<n.t+n.d) s.set(n.p,n.h); } return s; }
+function ekDraw(){
+  if(!EK.on||!edOn()||!ekLayout()) return;
+  const W=EK.W, H=EK.H, bh=H*0.62, son=ekSounding(), hc=h=>h==='L'?MLC:MRC, mine=hc(ED.hand);
+  const fine=!matchMedia('(pointer:coarse)').matches, small=EK.ww<30;
+  kg.clearRect(0,0,W,H); kg.fillStyle='#07060f'; kg.fillRect(0,0,W,H);
+  const rr=(x,y,w,h,r)=>{ kg.beginPath(); if(kg.roundRect) kg.roundRect(x,y,w,h,r); else kg.rect(x,y,w,h); };
+  for(const k of EK.keys){ if(k.black) continue; const on=held.has(k.m), sh=son.get(k.m);
+    let fill; if(on) fill=mine; else if(sh) fill=hc(sh); else { const gr=kg.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#e9e8f2'); gr.addColorStop(0.85,'#ffffff'); gr.addColorStop(1,'#d9d8e6'); fill=gr; }
+    kg.fillStyle=fill; rr(k.x+1,0,k.w-2,H-1,[0,0,6,6]); kg.fill();
+    const c=k.m%12===0, fs=Math.max(9,Math.min(14,k.w*0.36));
+    kg.textAlign='center'; kg.textBaseline='bottom';
+    kg.fillStyle=on||sh?'rgba(12,10,29,0.85)':c?'#2a2650':'#8a87a6'; kg.font=`${c?700:500} ${fs}px ${FB}`;
+    kg.fillText(NAMES[k.m%12]+(c&&!small?(Math.floor(k.m/12)-1):''),k.x+k.w/2,H-6);
+    if(k.m===60){ kg.fillStyle=on||sh?'rgba(12,10,29,0.6)':'#f2c14e'; kg.beginPath(); kg.arc(k.x+k.w/2,H-fs-13,2.6,0,Math.PI*2); kg.fill(); }
+    const lt=fine&&EK_LET[k.m-EK.lo]; if(lt&&H>70){ kg.font=`600 ${Math.max(8,fs-3)}px ${FB}`; kg.fillStyle=on||sh?'rgba(12,10,29,0.55)':'#b3b0c9'; kg.textBaseline='top'; kg.fillText(lt,k.x+k.w/2,bh+6); }
+  }
+  for(const k of EK.keys){ if(!k.black) continue; const on=held.has(k.m), sh=son.get(k.m);
+    let fill; if(on) fill=shade(mine,0.85); else if(sh) fill=shade(hc(sh),0.85); else { const gr=kg.createLinearGradient(0,0,0,bh); gr.addColorStop(0,'#1c1a2e'); gr.addColorStop(1,'#2b2944'); fill=gr; }
+    kg.fillStyle=fill; rr(k.x,0,k.w,bh,[0,0,4,4]); kg.fill();
+    const lt=fine&&EK_LET[k.m-EK.lo]; if(lt&&H>70){ kg.font=`600 ${Math.max(8,Math.min(11,k.w*0.4))}px ${FB}`; kg.fillStyle=on||sh?'rgba(12,10,29,0.6)':'#8d8aa8'; kg.textAlign='center'; kg.textBaseline='bottom'; kg.fillText(lt,k.x+k.w/2,bh-5); }
+  }
+  // Töne außerhalb der Klaviatur: Pfeil am Rand in Handfarbe
+  const lo=EK.keys[0].m, hi=Math.max(...EK.keys.map(k=>k.m)); let below=null, above=null;
+  for(const m of held.keys()){ if(m<lo) below=mine; if(m>hi) above=mine; }
+  for(const [m,h] of son){ if(m<lo) below=below||hc(h); if(m>hi) above=above||hc(h); }
+  const arrow=(x,dir,c)=>{ kg.fillStyle=c; kg.beginPath(); kg.moveTo(x,H*0.5-9); kg.lineTo(x+dir*9,H*0.5); kg.lineTo(x,H*0.5+9); kg.closePath(); kg.fill(); };
+  if(below) arrow(12,-1,below); if(above) arrow(W-12,1,above);
+}
+function ekHit(x,y){
+  if(y<EK.H*0.62) for(const k of EK.keys) if(k.black&&x>=k.x&&x<k.x+k.w) return k.m;
+  for(const k of EK.keys) if(!k.black&&x>=k.x&&x<k.x+k.w) return k.m;
+  return null;
+}
+function ekLocal(e){ const r=edKCv.getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top]; }
+edKCv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(!EK.keys.length) ekLayout(); const m=ekHit(...ekLocal(e)); if(m==null) return;
+  try{ edKCv.setPointerCapture(e.pointerId); }catch(_){} EK.ptr.set(e.pointerId,m); press(m,0.8,'touch'); });
+edKCv.addEventListener('pointermove',e=>{ if(!EK.ptr.has(e.pointerId)) return; const m=ekHit(...ekLocal(e)), old=EK.ptr.get(e.pointerId);
+  if(m!==old){ if(old!=null) unpress(old); if(m!=null) press(m,0.8,'touch'); EK.ptr.set(e.pointerId,m); } });
+const ekUp=e=>{ if(!EK.ptr.has(e.pointerId)) return; const m=EK.ptr.get(e.pointerId); EK.ptr.delete(e.pointerId); if(m!=null) unpress(m); };
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>edKCv.addEventListener(t,ekUp));
+edKCv.addEventListener('contextmenu',e=>e.preventDefault());
+function ekRelease(){ for(const m of EK.ptr.values()) if(m!=null) unpress(m); EK.ptr.clear(); for(const m of EK.kb.values()) unpress(m); EK.kb.clear(); }
+function ekShow(on){
+  EK.on=!!on; try{ localStorage.setItem(EK_KEY,on?'1':'0'); }catch(e){}
+  if(!on) ekRelease();
+  $('edKeys').hidden=!on; $('edKbBtn').setAttribute('aria-pressed',on); $('edKbBtn').setAttribute('aria-label',on?'Klaviatur ausblenden':'Klaviatur einblenden');
+  requestAnimationFrame(()=>{ edLayout(); edDraw(); ekDraw(); });
+}
+function ekOct(d){ const lo=Math.max(24,Math.min(96,EK.lo+12*d)); if(lo===EK.lo) return; EK.lo=lo; EK.mem[ED.hand]=lo; ekDraw(); }
+function ekHand(h){ EK.lo=EK.mem[h]||60; ekDraw(); }
+/* Computer-Tastatur im Editor: A = erstes C der Klaviatur (ohne Klaviatur: C4 wie bisher) */
+function ekKeyDown(e){ const k=e.key.toLowerCase(), b=PKB[k]; if(b==null) return false; if(EK.kb.has(k)) return true;
+  const m=b+(EK.on?EK.lo-60:0); if(m<PMIN||m>PMAX) return true; EK.kb.set(k,m); press(m,0.8,'kb'); return true; }
+function ekKeyUp(e){ const k=e.key.toLowerCase(), m=EK.kb.get(k); if(m==null) return false; EK.kb.delete(k); unpress(m); return true; }
+$('edKbBtn').onclick=()=>ekShow(!EK.on);
+$('edKDown').onclick=()=>ekOct(-1);
+$('edKUp').onclick=()=>ekOct(1);
+new ResizeObserver(()=>{ if(edOn()) ekDraw(); }).observe($('edKeys'));
+
 /* ---------- Abspielen und Aufnehmen ---------- */
 function edPlayBeat(){ const P=ED.play; if(!P||!ac) return ED.ph; return P.from+(ac.currentTime-P.t0)/qSec(ED.m.bpm,ED.m.meter); }
 function edStartPlay(rec){
@@ -2981,7 +3080,7 @@ function dedupe(){ const seen=new Map(); for(const n of ED.m.notes){ const k=n.h
 function edRecFinish(){
   const R=ED.rec; ED.rec=null; const end=edPlayBeat();
   for(const o of R.open.values()) R.notes.push({p:o.p,t:o.t,d:Math.max(1/TPB,end-o.t),h:R.hand});
-  if(!R.notes.length){ edStatus('Nichts aufgenommen. Spiel nach dem Einzählen auf dem Keyboard, der Tastatur oder links auf den Tasten.'); return; }
+  if(!R.notes.length){ edStatus('Nichts aufgenommen. Spiel nach dem Einzählen auf der Klaviatur, dem Keyboard oder der Tastatur.'); return; }
   pushUndo();
   const m=ED.m; m.notes=m.notes.filter(n=>!(n.h===R.hand&&n.t>=R.from-1e-6&&n.t<end));
   m.notes.push(...(ED.autoQ?quantNotes(R.notes,ED.grid):R.notes)); dedupe(); ED.sel=null; ED.selSet=new Set();
@@ -3021,7 +3120,7 @@ function edTick(){
     if(ED.play){ const x=edX(Math.max(0,edPlayBeat())), vw=ED.W-ED.kbW;
       if(x>ED.W-50||x<ED.kbW){ ED.sx=Math.max(0,edPlayBeat()*ED.bw-vw*0.2); edClamp(); } }
   }
-  edDraw();
+  edDraw(); ekDraw();
 }
 
 /* ---------- Öffnen ---------- */
@@ -3035,6 +3134,9 @@ function openEditor(m,isNew,lied){
   setEdSettings(false); edLayout();
   const ps=m.notes.map(n=>n.p).sort((a,b)=>a-b), mid=ps.length?ps[ps.length>>1]:62;
   ED.sy=(PMAX-mid)*ED.rh-(ED.H-ED.rulerH)/2; edClamp(); edBtns();
+  const lowest=h=>{ const q=m.notes.filter(n=>n.h===h).map(n=>n.p); return q.length?Math.min(...q):null; };
+  for(const h of ['L','R']){ const l=lowest(h); EK.mem[h]=l==null?(h==='L'?48:60):Math.max(24,Math.min(96,Math.floor(l/12)*12)); }
+  EK.lo=EK.mem[ED.hand]; ekShow(EK.on);
   let seen=false; try{ seen=!!localStorage.getItem('tastenfall-editor-hilfe'); }catch(e){}
   if(!seen){ openEdHelp(); try{ localStorage.setItem('tastenfall-editor-hilfe','1'); }catch(e){} }
 }
@@ -3052,10 +3154,11 @@ function editCurrent(){
 const ED_HELP=[
   ['Noten setzen','Tippe ins Raster: Es entsteht ein Balken. Zieh nach rechts, dann wird er länger. Die Farbe zeigt die Hand: rosa ist links, türkis ist rechts. Unten wählst du, für welche Hand du schreibst.'],
   ['Ändern','Zieh einen Balken nach oben, unten oder zur Seite. Am rechten Ende ziehst du ihn länger oder kürzer. Zweimal schnell tippen löscht ihn. Mit zwei Fingern verschiebst und zoomst du.'],
-  ['Aufnehmen','Wähl unten die Hand und drück ●. Nach dem Einzählen spielst du – auf dem Keyboard am Kabel, der Computer-Tastatur (<kbd>A</kbd> bis <kbd>K</kbd>) oder links auf den Tasten. Mit ■ hörst du auf. Eine neue Aufnahme ersetzt die Noten dieser Hand an dieser Stelle.'],
+  ['Aufnehmen','Wähl unten die Hand und drück ●. Nach dem Einzählen spielst du – unten auf der Klaviatur, auf dem Keyboard am Kabel oder auf der Computer-Tastatur (<kbd>A</kbd> bis <kbd>K</kbd>, ab dem ersten C der Klaviatur). Mit ■ hörst du auf. Eine neue Aufnahme ersetzt die Noten dieser Hand an dieser Stelle.'],
   ['MIDI am iPhone/iPad','Safari auf iPhone und iPad lässt Webseiten nicht auf MIDI-Keyboards zugreifen – das ist eine Grenze von Apple, nicht der App (GarageBand darf es als App). Am Mac oder PC mit Chrome, Edge oder Firefox funktioniert das Keyboard. Am iPhone/iPad gehen Browser-Apps mit Web-MIDI aus dem App Store (z. B. „Web MIDI Browser“) oder die Bildschirmtasten.'],
   ['Mehrere Noten','Zieh mit der Maus auf einer freien Stelle einen Rahmen auf: Alle Noten darin sind ausgewählt. Mit Umschalt-Klick nimmst du einzelne dazu. Zieh eine ausgewählte Note, dann wandern alle mit. „Kopieren“ und „Einfügen“ (Strg/⌘+C, Strg/⌘+V) setzen sie an die Abspiel-Linie – die stellst du mit einem Tipp ins Lineal. Entf löscht die Auswahl, Strg/⌘+A wählt alles.'],
   ['Melodie zu einem Lied','Bei „Lieder“ schreibst du eine Melodie zu einem importierten Lied. Oben stehen Teile und Akkorde, beim Abspielen klingen die Akkorde leise mit. Was du in einem Teil schreibst, gilt für alle gleichen Teile – schreib den Refrain einmal, dann haben ihn alle Refrains.'],
+  ['Klaviatur','Unten liegt eine Klaviatur zum Einspielen. Mit ◀ und ▶ wechselst du die Oktave, „Links“ und „Rechts“ haben jede ihre eigene Lage. Beim Abspielen leuchten die Töne mit. Der Knopf „Klaviatur“ blendet sie aus und wieder ein – dann ist mehr Platz für das Raster.'],
   ['Beide Hände','Nimm zuerst die rechte Hand auf. Dann wähl „Links“ und nimm noch einmal auf: Du hörst die rechte Hand dabei.'],
   ['Quantisieren','„Quantisieren“ rückt alle Noten genau aufs Raster. So klingt eine Aufnahme ordentlich. „Ans Raster rücken“ macht das gleich beim Aufnehmen.'],
   ['Teilen','Mit „Teilen“ bekommst du einen Link und einen Code. Wer ihn in Bandlauf öffnet, hat deine Melodie.']
@@ -3192,11 +3295,11 @@ edCv.addEventListener('wheel',e=>{
 },{passive:false});
 
 /* ---------- Knöpfe ---------- */
-$('edBack').onclick=()=>{ edStop(true); for(const p of [...held.keys()]) unpress(p); if(ED.lied) libTab.melody='lieder'; else if(ownMel.some(x=>x.id===ED.m.id)) libTab.melody='mine'; setVars(INST.theme); showScreen('lib'); renderLib(); };
+$('edBack').onclick=()=>{ edStop(true); ekRelease(); for(const p of [...held.keys()]) unpress(p); if(ED.lied) libTab.melody='lieder'; else if(ownMel.some(x=>x.id===ED.m.id)) libTab.melody='mine'; setVars(INST.theme); showScreen('lib'); renderLib(); };
 $('edPlay').onclick=()=>{ if(ED.rec) return; if(ED.play) edStop(); else edStartPlay(false); };
 $('edRec').onclick=()=>{ if(ED.rec) edStop(); else edStartPlay(true); };
 $('edStart').onclick=()=>{ const was=ED.play&&!ED.rec; edStop(); ED.ph=0; ED.sx=0; if(was) edStartPlay(false); edBtns(); };
-document.querySelectorAll('#edHand button').forEach(b=>b.onclick=()=>{ if(ED.rec) return; ED.hand=b.dataset.v; edBtns(); });
+document.querySelectorAll('#edHand button').forEach(b=>b.onclick=()=>{ if(ED.rec) return; ED.hand=b.dataset.v; edBtns(); ekHand(ED.hand); });
 document.querySelectorAll('#edGrid button').forEach(b=>b.onclick=()=>{ ED.grid=+b.dataset.v; edBtns(); });
 document.querySelectorAll('#edMeter button').forEach(b=>b.onclick=()=>{ if(ED.m.meter===+b.dataset.v) return; edStop(true); pushUndo(); ED.m.meter=+b.dataset.v; edChanged(); });
 function edBpmStep(d){ const v=Math.max(40,Math.min(240,ED.m.bpm+d)); if(v===ED.m.bpm) return; edStop(true); pushUndo(); ED.m.bpm=v; edChanged(); }
@@ -5431,9 +5534,10 @@ addEventListener('keydown',e=>{
   if(ed&&(e.metaKey||e.ctrlKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'){ e.preventDefault(); edUndo(); return; }
   if(e.repeat||e.metaKey||e.ctrlKey||e.altKey) return;
   if(ed&&(e.key==='Delete'||e.key==='Backspace')){ e.preventDefault(); $('edDel').click(); return; }
+  if(ed){ if(ekKeyDown(e)) e.preventDefault(); return; }
   if(INST.keyDown&&INST.keyDown(e)) e.preventDefault();
 });
-addEventListener('keyup',e=>{ if(INST&&INST.keyUp) INST.keyUp(e); });
+addEventListener('keyup',e=>{ if(ekKeyUp(e)) return; if(INST&&INST.keyUp) INST.keyUp(e); });
 /* Wischen im Bild verschiebt die Stelle im Lied: im Laufband waagerecht, bei Gesang und Klaviermelodie senkrecht.
    Kurzes Tippen startet wie bisher. */
 let scrub=null, scrubbing=false;

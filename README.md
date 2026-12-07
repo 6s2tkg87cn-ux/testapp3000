@@ -163,9 +163,12 @@ enger zusammen; „Muster ändern“ ist dann ein Knopf in der oberen Leiste sta
 Bild, stellt man die Verzögerung einmal ein (Regler mit Blink-Test oder automatisch durch Tippen im
 Takt; über AirPlay oft 1–2 Sekunden, einstellbar bis 3 Sekunden). Das Bild wartet dann auf den Ton.
 
-**Melodie-Editor (Klaviermelodie):** Eigene Melodien als Balken setzen oder über ein
-MIDI-Keyboard, die Computer-Tastatur oder die Bildschirmtasten aufnehmen – erst die rechte,
-dann die linke Hand. Mit Quantisieren, Rückgängig, Tempo und Taktart. Geteilt wird über einen
+**Melodie-Editor (Klaviermelodie):** Eigene Melodien als Balken setzen oder über die Klaviatur
+unten, ein MIDI-Keyboard oder die Computer-Tastatur aufnehmen – erst die rechte, dann die linke Hand.
+Die Klaviatur passt sich der Breite an (am Handy eine Oktave, am Computer bis drei), ◀ und ▶
+wechseln die Oktave, „Links“ und „Rechts“ haben je eine eigene Lage, und beim Abspielen leuchten die
+Töne mit. Der Knopf „Klaviatur“ blendet sie aus und ein (das Gerät merkt sich die Wahl); die
+Computer-Tastatur (A, W, S …) spielt ab dem ersten C der Klaviatur. Mit Quantisieren, Rückgängig, Tempo und Taktart. Geteilt wird über einen
 Link oder Code, der die ganze Melodie enthält (kein Server nötig), oder als MIDI-Datei.
 
 Die App ist eine reine Web-Seite (HTML, CSS,
@@ -176,6 +179,8 @@ JavaScript) – sie braucht **kein PHP, keine Datenbank und keine Installation**
 ```
 index.html          die komplette App
 fonts/              Schriften (Unbounded, Lexend) – lokal, kein Google-Abruf
+icons/              App-Symbol für Homebildschirm und Browser-Tab
+manifest.webmanifest  Name und Symbol für „Zum Startbildschirm hinzufügen“ (Android)
 .htaccess           optionale Einstellungen für Apache-Server
 web.config          optionale Einstellungen für Windows-Server (IIS)
 ```
@@ -187,6 +192,11 @@ web.config          optionale Einstellungen für Windows-Server (IIS)
    `bandlauf/`. Alle Pfade sind relativ, die App läuft in jedem Unterordner.
 2. Im Browser aufrufen, z. B. `https://www.meine-schule.de/bandlauf/`.
 3. Fertig. Gibt der Server „500 Internal Server Error“ aus, die Datei `.htaccess` löschen.
+
+**Symbol auf dem Homebildschirm:** Am iPhone/iPad in Safari auf „Teilen“ → „Zum Home-Bildschirm“,
+an Android in Chrome im Menü ⋮ → „Zum Startbildschirm hinzufügen“. Es erscheint das Bandlauf-Symbol
+(bunte Spuren eines Laufbands, die auf die Spiellinie zulaufen). Die App öffnet sich wie gewohnt im
+Browser – gespeicherte Lieder und Melodien bleiben dieselben.
 
 Läuft der Server ohne Internetzugang (nur im Schulnetz), funktioniert die App trotzdem:
 Sie lädt nichts von fremden Servern nach.
