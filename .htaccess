@@ -23,8 +23,8 @@ AddDefaultCharset utf-8
   # Einbetten (iframe) ist überall erlaubt, z. B. in Moodle oder WordPress. Soll das nur eine Seite
   # unter derselben Adresse (gleiche Domain) dürfen, die nächste Zeile aktivieren:
   # Header always set X-Frame-Options "SAMEORIGIN"
-  # Die App-Datei selbst immer frisch laden, damit Updates sofort ankommen …
-  <FilesMatch "\.html$">
+  # Die App-Datei (und die Schlagzeug-Klänge drums.js) immer frisch laden, damit Updates sofort ankommen …
+  <FilesMatch "\.(html|js)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
   # … Schriften dürfen lange im Browser-Cache bleiben, App-Symbole eine Woche.
