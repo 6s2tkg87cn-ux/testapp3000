@@ -35,8 +35,22 @@ Computer). Bei Liedern mit Teilen zeigt „FILL-IN“, wo ein Übergang kommt; C
 Übungen von Grundbeat bis Funk, eigene Grooves, Klassenband, Popsongs und importierte Lieder.
 
 **Eigene Muster:** Im Lied-Editor (Schritt „Begleitung“) gibt es bei jedem Instrument „Eigenes Muster …“:
-Kästchen antippen wie im Baukasten. Ein im Spieler geändertes Muster lässt sich mit „Für dieses Lied
-speichern“ übernehmen. Klavier spielt die Akkorde standardmäßig nah beieinander.
+Kästchen antippen wie im Baukasten. Unter „Länge“ läuft ein Muster über **1, 2 oder 4 Takte** (z. B. ein
+Rhythmus, der sich erst nach vier Takten wiederholt); beim Verlängern wird das Bisherige wiederholt,
+„Takt 1 in alle Takte kopieren“ setzt alle Takte gleich. Ein Muster über mehrere Takte fängt in jedem
+Teil (Strophe, Refrain …) wieder mit Takt 1 an. Beim Schlagzeug spielt die App vor einem neuen Teil dann
+kein eigenes Fill – das schreibt man in sein Muster. Ein im Spieler geändertes Muster lässt sich mit
+„Für dieses Lied speichern“ übernehmen (im Spieler ändert man Takt 1). Klavier spielt die Akkorde
+standardmäßig nah beieinander.
+
+**Eigener Riff:** Für Bass, Gitarre, Ukulele und Klavier gibt es zusätzlich „Eigener Riff …“ – feste
+Töne statt Akkordtönen, z. B. ein Bassriff über vier Takte. Bass, Gitarre und Ukulele bekommen ein
+Tab-Raster (oben die höchste Saite, je Achtel ein Kästchen): Kästchen antippen, Bund wählen (0–12,
+darunter steht der Ton), danach springt die Auswahl ein Kästchen weiter. Am Klavier wählt man den Ton
+(Oktave mit ‹ ›) für die rechte (R) und linke Hand (L). Ein Ton klingt bis zum nächsten Ton (Bass: auf
+irgendeiner Saite, sonst auf derselben Saite bzw. in derselben Hand) oder bis ■ Stopp. Der Riff spielt
+in Laufband und Band genau diese Saiten und Bünde, wird mit der Tonart des Liedes transponiert und kann
+wie ein Muster 1, 2 oder 4 Takte lang sein.
 
 **Wischen:** Mit dem Finger im Bild wischen verschiebt die Stelle im Lied – im Laufband nach links
 und rechts, bei Gesang und Klaviermelodie nach oben und unten. Auf dem Mac geht das auch mit zwei Fingern auf dem Trackpad oder mit dem Mausrad. Gestartet wird nur mit dem Start-Knopf.
@@ -51,7 +65,10 @@ hoch) und wandern nicht mehr nach oben.
 
 **Arranger:** Im Lied-Editor (Schritt „Begleitung“) eine Matrix Teile × Instrumente: „spielt“/„Pause“
 antippen und das Muster des Teils wählen (★ = Muster des ganzen Liedes); gleiche Teile (alle Refrains)
-ändern sich auf Wunsch gemeinsam, „Alle Teile“ setzt eine ganze Spalte. Das Playback eines Liedes besteht
+ändern sich auf Wunsch gemeinsam, „Alle Teile“ setzt eine ganze Spalte. Mit „Eigenes Muster …“ bzw.
+„Eigener Riff …“ bekommt ein Teil sein eigenes Muster oder seinen eigenen Riff; bearbeitet wird er im
+Feld unter der Tabelle („Bearbeiten“ in der Zelle öffnet es wieder). Stellt man das Instrument kurz auf
+„Pause“, bleibt der Riff erhalten. Das Playback eines Liedes besteht
 aus genau diesen Stimmen – und jedes Instrument spielt beim Üben dasselbe. Bei Gesang zeigt rechts eine
 Liste, wer im aktuellen Teil spielt und wer gleich einsetzt oder aufhört – auch im Vollbild.
 
@@ -137,7 +154,8 @@ und B das englische Bb.
 was aufs Blatt soll (A4, auch als PDF sicherbar): Kopf mit Name/Klasse/Datum, Liedtext mit Akkorden
 (in der eingestellten Tonart), Akkordfolge ohne Text, Griffbilder für Gitarre und/oder Ukulele, die
 Muster je Teil für Gitarre, Ukulele, Bass, Klavier und Schlagzeug (als Raster mit den Zeichen aus
-der App) und die Arranger-Übersicht „Wer spielt wann?“. Die Auswahl merkt sich das Gerät.
+der App, Muster über mehrere Takte Takt für Takt, Riffs als Tabulatur bzw. mit Notennamen) und die
+Arranger-Übersicht „Wer spielt wann?“. Die Auswahl merkt sich das Gerät.
 „PDF teilen“ erzeugt eine PDF-Datei und öffnet am iPhone/iPad das Teilen-Menü (Drucken, In Dateien
 sichern, AirDrop, Mail …); am Computer wird das PDF heruntergeladen. „Drucken“ öffnet das Druckfenster.
 
