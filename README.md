@@ -71,7 +71,8 @@ oder eine Präsentations-Fernbedienung (Bild auf/ab).
 **Klaviermelodie zu importierten Liedern:** Bei Klaviermelodie gibt es den Bereich „Lieder“ (oder im
 Lied-Editor unter „Begleitung“ → „Melodie schreiben“). Im Melodie-Editor stehen dann oben die Teile und
 Akkorde, beim Abspielen klingen die Akkorde leise mit. Was man in einem Teil schreibt, gilt für alle
-gleichen Teile (alle Strophen, alle Refrains). Erst wenn ein Lied eine Melodie hat, erscheint die
+gleichen Teile (alle Strophen, alle Refrains). Oben steht der Name des Liedes; er lässt sich dort
+auch ändern. Erst wenn ein Lied eine Melodie hat, erscheint die
 Klaviermelodie beim Empfangen eines Liedes und als Spalte im Arranger – dort steht automatisch
 „spielt“, wo Noten stehen (abschaltbar). Die Melodie spielt bei allen anderen Instrumenten mit, hat
 einen Regler im Mischpult, wird geteilt und transponiert mit. Bei Klaviermelodie selbst funktioniert
