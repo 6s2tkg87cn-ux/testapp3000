@@ -124,9 +124,9 @@ button,input,select{font-family:inherit}
 /* ---------- Spieler ---------- */
 #player{display:flex;flex-direction:column;gap:10px;overflow:hidden}
 #player>.ptop,#player>.transport,#player>.notice{flex:none}
-/* Breite Bildschirme (iPad, Computer): Einstellungen in einer Zeile, „Muster ändern“ klappt darunter auf */
+/* Breite Bildschirme (iPad, Computer): Einstellungen in einer Leiste (bricht um, wenn sie nicht in eine Zeile passt), „Muster ändern“ klappt darunter auf */
 @media (min-width:700px){
-  #player .strip{flex-wrap:nowrap;overflow-x:auto;align-items:center;gap:7px;padding:7px 8px;scrollbar-width:none}
+  #player .strip{flex-wrap:wrap;align-items:center;gap:7px;padding:7px 8px}
   #player .strip::-webkit-scrollbar{display:none}
   #player .pctl>.strip{flex:none}
   #player .strip .group{flex:none;flex-direction:row;align-items:center;gap:5px}
@@ -598,6 +598,10 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
 .mixrow small{display:block;font-weight:400;color:var(--muted);font-size:12px}
 .mixrow input{width:100%;accent-color:var(--accent);min-height:32px}
 .mixrow output{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.mixrow.mixlat{grid-template-columns:minmax(0,1fr) auto}
+.mixrow.mixlat>span:first-child{white-space:normal}
+.mixrow.mixlat>span:nth-child(2){display:none}
+.mixrow.mixlat .btn{white-space:nowrap}
 .mixrow.off output{color:var(--bad,#ff8f9a)}
 #mixBtn svg{width:15px;height:15px;fill:currentColor}
 @media (max-width:480px){ .mixrow{grid-template-columns:minmax(0,1fr) 50px;gap:2px 12px;padding:8px 12px 4px} .mixrow input{grid-column:1/-1;grid-row:2} }
@@ -635,10 +639,10 @@ body.present .stage{position:fixed;inset:0;border:0;border-radius:0;min-height:0
 .lchip span{font-size:13px;min-width:62px;text-align:center;font-variant-numeric:tabular-nums}
 .lchip button{appearance:none;border:0;background:var(--surface-2);color:var(--fg);width:32px;height:32px;border-radius:50%;font:600 16px var(--font-body);cursor:pointer}
 .lhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.lrow{appearance:none;border:0;background:none;color:var(--muted);font:500 12.5px var(--font-body);cursor:pointer;padding:4px 6px;border-radius:8px;flex:none}
+.lrow{appearance:none;border:0;background:none;color:var(--muted);font:500 12.5px var(--font-body);cursor:pointer;padding:4px 8px;min-height:34px;border-radius:8px;flex:none}
 .lrow:hover{color:var(--fg);background:var(--surface-2)}
 .lline.off .ltext{text-decoration:line-through;opacity:.6}
-.lchip .lx{background:transparent;color:var(--muted);width:28px}
+.lchip .lx{background:transparent;color:var(--muted);width:32px}
 .lchip.off{opacity:.6} .lchip.off b{text-decoration:line-through} .lchip.off span{min-width:0;padding:0 6px;font-style:italic}
 .lsec{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .ltrans{min-height:32px;padding:4px 12px;font-size:13px;text-transform:none;letter-spacing:0}
@@ -1084,7 +1088,7 @@ body.present .stage{position:fixed;inset:0;border:0;border-radius:0;min-height:0
     <p class="sdesc" id="shareNote" hidden>Liedtexte sind urheberrechtlich geschützt: Teile den Link nur mit deiner Lerngruppe, z. B. im Kurs, nicht öffentlich.</p>
     <div class="sgroup"><span class="lbl">Link</span><textarea id="shareLink" readonly rows="3"></textarea>
       <div class="row"><button class="btn small primary" id="shareCopyLink">Link kopieren</button><button class="btn small" id="shareNative" hidden>Teilen …</button></div></div>
-    <div class="sgroup"><span class="lbl">Nur der Code (in Bandlauf bei „Melodie empfangen“ einfügen)</span><textarea id="shareCode" readonly rows="3"></textarea>
+    <div class="sgroup"><span class="lbl" id="shareCodeLbl">Nur der Code (in Bandlauf bei „Melodie empfangen“ einfügen)</span><textarea id="shareCode" readonly rows="3"></textarea>
       <div class="row"><button class="btn small" id="shareCopyCode">Code kopieren</button><button class="btn small" id="shareMidi">Als MIDI-Datei speichern</button></div></div>
     <div class="sgroup qrbox" id="shareQRBox" hidden><span class="lbl">QR-Code – mit der Handy-Kamera scannen</span><canvas id="shareQR" aria-label="QR-Code zum Teilen"></canvas>
       <div class="row"><button class="btn small primary" id="shareQRBig">QR-Code groß zeigen (Beamer)</button></div></div>
@@ -3512,7 +3516,7 @@ function openShare(){
   if(!ED.m.notes.length){ edStatus('Setz zuerst ein paar Noten.'); return; }
   storeMel(ED.m); ED.isNew=false;
   const code=encodeMel(ED.m), link=location.href.split('#')[0]+'#melodie='+code;
-  shareName=ED.m.name; shareKind='Melodie'; shareLied=null; $('sharePrint').hidden=true; $('shareTitle').textContent='Melodie teilen'; $('shareNote').hidden=true; $('shareMidi').hidden=false; showShareQR(link,`Melodie „${ED.m.name}“`);
+  shareName=ED.m.name; shareKind='Melodie'; shareLied=null; $('sharePrint').hidden=true; $('shareTitle').textContent='Melodie teilen'; $('shareCodeLbl').textContent='Nur der Code (in Bandlauf bei Klaviermelodie → „Melodie empfangen“ einfügen)'; $('shareNote').hidden=true; $('shareMidi').hidden=false; showShareQR(link,`Melodie „${ED.m.name}“`);
   $('shareLink').value=link; $('shareCode').value=code; $('shareMsg').textContent='';
   $('shareNative').hidden=!navigator.share; $('shareDlg').hidden=false; $('shareCopyLink').focus();
 }
@@ -4394,7 +4398,7 @@ const VOICE={
       }
       const fs=f*R.sc, text=L.text||'', tf=`${isCur?600:500} ${Math.round(fs)}px ${FB}`, cf=`700 ${Math.round(fs*0.78)}px ${FD}`;
       if(R.chords){ let lastEnd=-99; const yc=yy+fs*0.55;
-        L.chords.forEach((ch,j)=>{ if(!Ly.act.has(li+':'+j)) return; g.font=tf; let cx=20+lyrX(text,ch.pos); if(cx<lastEnd+6) cx=lastEnd+6;
+        L.chords.forEach((ch,j)=>{ if(!Ly.act.has(li+':'+j)) return; g.font=tf; let cx=20+lyrX(text,ch.pos); const gap=Math.max(12,fs*0.3); if(cx<lastEnd+gap) cx=lastEnd+gap;
           const lab=liedLabel(ch.c,tr); g.font=cf; const w=g.measureText(lab).width, on=isCur&&playing&&cur.pos===ch.pos;
           if(on){ g.fillStyle=T.accent; rr(cx-5,yc-fs*0.48,w+10,fs*0.96,fs*0.48); g.fill(); g.fillStyle=T.ink; } else g.fillStyle=T.accent;
           g.textAlign='left'; g.textBaseline='middle'; g.fillText(lab,cx,yc+1); lastEnd=cx+w; });
@@ -4454,7 +4458,7 @@ function leRender(){
     if(!I.german&&(has(11)||has(10))) info.push('Englische Akkordnamen: '+[has(11)?'B heißt hier H':'',has(10)?'Bb heißt B':''].filter(Boolean).join(', ')+'.');
     if(I.simp.length) info.push('Vereinfacht: '+I.simp.slice(0,8).join(', ')+(I.simp.length>8?' …':'')+' (die App spielt Dur, Moll, 7, maj7 und m7, auch mit eigenem Basston wie C/G).'); }
   $('leInfo').textContent=info.join(' ');
-  $('lePlay').disabled=!n; $('leShare').disabled=!n; $('leAllH').textContent=S.meter===4||S.meter===6?'Alle ½ Takt':'Alle 1 Schlag';
+  $('lePlay').disabled=!n; $('leShare').disabled=!n; $('lePrint').disabled=!n; $('leAllH').textContent=S.meter===4||S.meter===6?'Alle ½ Takt':'Alle 1 Schlag';
   if(LE.tab==='takte') leList();
   if(LE.tab==='band') leBand();
 }
@@ -5001,13 +5005,13 @@ const DRUMS={
     L.narrow=W-hx<440; L.nb=L.narrow?1:2;
     L.mainH=L.narrow?Math.round(hwH*0.6):hwH;
     // Set von vorn: Hi-Hat links, Snare, Bassdrum in der Mitte, Ride rechts, Crash oben links
-    const cx=W/2, kb=L.kitTop, kh=L.kitH, u=Math.min(W/(L.narrow?8:9),kh*0.42), nk=L.narrow;
+    const cx=W/2, kb=L.kitTop, kh=L.kitH, u=Math.min(W/(L.narrow?8:9),kh*0.36), nk=L.narrow;
     L.kit=[
       {lane:0,x:cx-u*1.55,y:kb+kh*0.22,rx:u*0.95,ry:u*0.2,cym:true},
       {lane:1,x:cx+u*2.15,y:kb+kh*0.33,rx:u*(nk?1:1.1),ry:u*0.24,cym:true},
       {lane:2,x:cx-u*(nk?2.95:2.75),y:kb+kh*0.47,rx:u*(nk?0.72:0.8),ry:u*0.18,cym:true},
       {lane:3,x:cx-u*(nk?1.6:1.4),y:kb+kh*0.7,rx:u*(nk?0.66:0.78),ry:u*0.3},
-      {lane:4,x:cx+u*(nk?0.6:0.35),y:kb+kh*0.66,rx:u*(nk?0.78:0.95),ry:u*0.95,kick:true}];
+      {lane:4,x:cx+u*(nk?0.6:0.35),y:kb+kh*0.64,rx:u*(nk?0.78:0.95),ry:u*0.95,kick:true}];
   },
   laneY(l){ const h=GEO.mainH||hwH; return hwTop+(l+0.5)*h/5; },
   fxPos(q){ const m=q.midi!=null?this.normNote(q.midi):null, l=m!=null?DLANE.indexOf(m):-1; const P=l>=0&&GEO.kit&&GEO.kit[l]; return P?{x:P.x,y:P.y,col:DCOL[l]}:null; },
@@ -5402,7 +5406,8 @@ function openGroove(p,editable){
   $('stepEdit').hidden=true; $('editToggle').textContent='Muster selbst ändern'; $('editToggle').setAttribute('aria-expanded','false');
   $('bpmGroup').hidden=false; $('speedGroup').hidden=true; $('accBtn').hidden=false; $('drumsBtn').hidden=false; $('bandGroup').hidden=false; $('editMel').hidden=!p.lied;
   $('patToLied').hidden=!(p.lied&&['guitar','uke','bass','piano','drums'].includes(INST.id)); $('patToLied').textContent='Für dieses Lied speichern';
-  setBand(gv.drumsOn??true, gv.padOn??(INST.id!=='piano'||!!gv.pad));
+  setBand(gv.drumsOn??true, gv.padOn??(!!p.lied||INST.id!=='piano'||!!gv.pad));
+  if(p.lied) $('accBtn').textContent='Band';
   $('gName').value=p.level===4?p.name:p.name+' (meine Version)';
   $('delG').hidden=!p.saved; delArm=false; $('delG').textContent='Löschen'; $('saveMsg').textContent='';
   bKey=guessKey(gv.chords); selSlot=gv.chords.length<4?gv.chords.length:-1; slotN=4; renderKeyArea();
@@ -6166,7 +6171,9 @@ $('play').onclick=()=>{
 };
 function smallScreen(){ return innerHeight<900||innerWidth<700; }
 /* Klavierbegleitung: Ansicht, Fingersatz, Leicht – merkt sich das Gerät */
-function simpUI(){ $('simpBtn').setAttribute('aria-pressed',chordSimple); $('simpGroup').hidden=!(song&&song.kind==='groove'&&INST&&SIMP_INST.includes(INST.id)); }
+function simpUI(){ $('simpBtn').setAttribute('aria-pressed',chordSimple);
+  const need=!!gv&&Array.isArray(gv.chords)&&gv.chords.some(c=>(c.type!=='maj'&&c.type!=='min')||hasBass(c));
+  $('simpGroup').hidden=!(need&&song&&song.kind==='groove'&&INST&&SIMP_INST.includes(INST.id)); }
 $('simpBtn').onclick=()=>{ chordSimple=!chordSimple; try{ localStorage.setItem(SIMP_KEY,chordSimple?'1':'0'); }catch(e){} simpUI();
   if(gv&&song&&song.kind==='groove'&&SIMP_INST.includes(INST.id)) rebuild(!playing&&pos<=0); };
 function pvUI(){ $('pvLane').setAttribute('aria-pressed',pianoView==='lane'); $('pvFing').setAttribute('aria-pressed',pianoFing); $('pvEasy').setAttribute('aria-pressed',pianoEasy); $('pvFing').hidden=pianoView!=='keys'; }
@@ -6284,8 +6291,9 @@ function mixChannels(){
   const hasI=id=>A.some(a=>(a.v==='strum'||a.v==='pluck')&&(a.inst||'guitar')===id);
   if(hasI('guitar')) out.push(['gtr','Gitarre','Band']);
   if(hasI('uke')) out.push(['uke','Ukulele','Band']);
-  if(has('bass')) out.push(['bass','Bass','Begleitung']);
-  if(has('keys')||has('piano')) out.push(['keys','Klavier','Begleitung']);
+  const bsub=meta&&meta.lied?'Band':'Begleitung';
+  if(has('bass')) out.push(['bass','Bass',bsub]);
+  if(has('keys')||has('piano')) out.push(['keys','Klavier',bsub]);
   if(has('mel')) out.push(['mel','Klaviermelodie','Melodie']);
   if((song.drums||[]).some(d=>d.k!=='stick')) out.push(['drums','Schlagzeug','']);
   return out;
@@ -6606,7 +6614,7 @@ function setTunInst(id){
   document.querySelectorAll('#tunInst button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===id));
   const box=$('tunStrings'); box.innerHTML='';
   const T=TUNE[id], cols=tunCols(id);
-  $('tunHint').textContent=id==='chrom'?'Chromatisch: Das Gerät zeigt jeden Ton. Gut für Klavier-Begleitung, Geige oder Gesang.':'Tippe auf eine Saite: Du hörst, wie sie klingen soll.';
+  $('tunHint').textContent=id==='chrom'?'Chromatisch: Das Gerät zeigt jeden Ton – z. B. für Geige, Flöte oder Gesang.':'Tippe auf eine Saite: Du hörst, wie sie klingen soll.';
   if(T.open.length){
     T.open.forEach((m,s)=>{
       const b=document.createElement('button'); b.className='sbtn'; b.id='tunS'+s; b.style.setProperty('--sc',cols[s]);
@@ -6690,7 +6698,7 @@ function tunShow(r){
     card.classList.remove('ok'); card.classList.add('idle'); tun.cents=0;
     $('tunNote').textContent='–'; $('tunOct').textContent=''; $('tunCents').textContent=''; $('tunTarget').textContent='';
     document.querySelectorAll('#tunStrings .sbtn').forEach(b=>b.classList.remove('near'));
-    $('tunMsg').textContent=tun.an?(tun.inst==='chrom'?'Spiel einen Ton und lass ihn klingen.':'Spiel eine Saite und lass sie gut klingen.'):'Tippe auf „Mikrofon an“. Oder tippe auf eine Saite: Du hörst den richtigen Ton.';
+    $('tunMsg').textContent=tun.an?(tun.inst==='chrom'?'Spiel einen Ton und lass ihn klingen.':'Spiel eine Saite und lass sie gut klingen.'):(tun.inst==='chrom'?'Tippe auf „Mikrofon an“ und spiel einen Ton.':'Tippe auf „Mikrofon an“ und spiel eine Saite.');
     return;
   }
   card.classList.remove('idle');
@@ -6796,7 +6804,7 @@ async function openShareLied(S){
   if(LE.S===S) leSave();
   let code; try{ code=await encodeLied(S); }catch(e){ leStatus('Teilen geht in diesem Browser nicht.'); return; }
   shareName=S.name; shareKind='Lied'; shareLied=S; $('sharePrint').hidden=false;
-  $('shareTitle').textContent='Lied teilen'; $('shareNote').hidden=false; $('shareMidi').hidden=true;
+  $('shareTitle').textContent='Lied teilen'; $('shareCodeLbl').textContent='Nur der Code (in Bandlauf bei Gesang → „Lied empfangen“ einfügen)'; $('shareNote').hidden=false; $('shareMidi').hidden=true;
   const link=location.href.split('#')[0]+'#lied='+code; $('shareLink').value=link; $('shareCode').value=code; showShareQR(link,`Lied „${S.name}“`);
   $('shareMsg').textContent=`Mitgeschickt: Tempo ${S.bpm}${S.meter===6?' ♩.':' BPM'}, ${meterName(S.meter)}-Takt, Tonart ${(S.tr>0?'+':S.tr<0?'−':'±')+Math.abs(S.tr)}, Takte und Begleitung.`;
   $('shareNative').hidden=!navigator.share; $('shareDlg').hidden=false; $('shareCopyLink').focus();
