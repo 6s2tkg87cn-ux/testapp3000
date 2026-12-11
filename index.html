@@ -853,6 +853,10 @@ body.present .stage{position:fixed;inset:0;border:0;border-radius:0;min-height:0
 
   <div class="pctl" id="pctl">
   <div class="strip">
+    <div class="group" id="instGroup" hidden>
+      <span class="lbl">Instrument</span>
+      <select id="liedInst" aria-label="Instrument wechseln"></select>
+    </div>
     <div class="group">
       <span class="lbl" id="whoLbl">Wer spielt?</span>
       <div class="seg" id="who"></div>
@@ -872,9 +876,9 @@ body.present .stage{position:fixed;inset:0;border:0;border-radius:0;min-height:0
         <button class="chipt" id="accBtn" aria-pressed="true">Begleitung</button>
       </div>
     </div>
-    <div class="group" id="simpGroup" hidden><span class="lbl">Akkorde</span><button class="chipt" id="simpBtn" aria-pressed="false" title="Nur Dur- und Moll-Akkorde: ohne 7, maj7 und anderen Basston">Vereinfachen</button></div>
+    <div class="group" id="simpGroup" hidden><span class="lbl" id="simpLbl">Akkorde</span><button class="chipt" id="simpBtn" aria-pressed="false" title="Nur Dur- und Moll-Akkorde: ohne 7, maj7 und anderen Basston">Vereinfachen</button></div>
     <div class="group" id="bQuickGroup" hidden><span class="lbl">Muster</span><button class="btn small" id="bQuick" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.3 1.3l3.4 3.4-8.5 8.5H2.8V9.8z"/></svg><span id="bQuickT">Muster</span></button></div>
-    <div class="group" id="pianoGroup" hidden><span class="lbl">Ansicht</span><div class="row"><button class="chipt" id="pvLane" aria-pressed="false" title="Alte Ansicht mit Laufband statt großer Klaviatur">Laufband</button><button class="chipt" id="pvFing" aria-pressed="true" title="Fingersatz auf den Tasten">Fingersatz</button><button class="chipt" id="pvEasy" aria-pressed="false" title="Ein Akkord pro Takt, links nur der Grundton">Leicht</button></div></div>
+    <div class="group" id="pianoGroup" hidden><span class="lbl">Ansicht</span><div class="row"><button class="chipt" id="pvLane" aria-pressed="false" title="Alte Ansicht mit Laufband statt großer Klaviatur">Laufband</button><button class="chipt" id="pvFing" aria-pressed="true" title="Fingersatz auf den Tasten">Fingersatz</button></div></div>
     <div class="group" id="mixGroup"><span class="lbl">Lautstärke</span><button class="btn small" id="mixBtn" title="Mischpult" aria-label="Mischpult"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h1.6v6.2a2 2 0 010 3.6v3.2H3v-3.2a2 2 0 010-3.6zM7.2 1.5h1.6v2.2a2 2 0 010 3.6v7.2H7.2V7.3a2 2 0 010-3.6zM11.4 1.5H13v8.2a2 2 0 010 3.6v1.2h-1.6v-1.2a2 2 0 010-3.6z"/></svg>Mischpult</button></div>
     <div class="group">
       <span class="lbl" id="micGroupLbl">Echtes Instrument</span>
@@ -1181,10 +1185,14 @@ const cv=$('cv'), g=cv.getContext('2d'), stage=$('stage');
 const P=s=>s.split('');
 const hasBass=c=>c.bass!=null&&c.bass!==c.pc;
 /* „Vereinfachen“ (Gitarre, Ukulele, Klavierbegleitung): nur Dur- und Moll-Grundakkorde – aus G7 wird G, aus Am7 wird Am,
-   aus C/G wird C. Gilt beim Spielen für das eigene Instrument und die Band; das Lied selbst bleibt unverändert. */
-const SIMP_KEY='bandlauf-einfach', SIMP_INST=['guitar','uke','piano']; let chordSimple=false;
-try{ chordSimple=localStorage.getItem(SIMP_KEY)==='1'; }catch(e){}
-function simpOn(){ return chordSimple&&!!INST&&SIMP_INST.includes(INST.id); }
+   aus C/G wird C. Beim Klavier außerdem ein Akkord pro Takt und links nur der Grundton (früher der eigene Knopf „Leicht“).
+   Gilt beim Spielen für das eigene Instrument und die Band; das Lied selbst bleibt unverändert. Das Gerät merkt es sich je Instrument. */
+const SIMP_KEY='bandlauf-einfach', SIMP_INST=['guitar','uke','piano']; let chordSimple={};
+try{ const v=localStorage.getItem(SIMP_KEY); let pe=false; try{ pe=JSON.parse(localStorage.getItem('tastenlauf-ansicht')||'{}').e===true; }catch(e){}
+  // ältere Einstellung: ein Schalter für alle drei Instrumente, beim Klavier zusätzlich „Leicht“
+  if(v==null||v==='1'||v==='0'){ const on=v==='1'; chordSimple={guitar:on,uke:on,piano:on||pe}; }
+  else { const o=JSON.parse(v); if(o&&typeof o==='object') for(const id of SIMP_INST) chordSimple[id]=o[id]===true; } }catch(e){}
+function simpOn(){ return !!INST&&SIMP_INST.includes(INST.id)&&!!chordSimple[INST.id]; }
 function simpChord(c){
   if(!c||!simpOn()) return c;
   const t=TYPES[c.type]&&TYPES[c.type].minor?'min':'maj';
@@ -1240,7 +1248,7 @@ function ensureAudio(){
     noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);
     const d=noise.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
     voices=[]; ksCache.clear();
-    try{ drumSamples(); drumReal(); }catch(e){}
+    try{ drumSamples(); drumReal(); }catch(e){} try{ pianoReal(); }catch(e){}
     if(needReattach){ needReattach=false; if(typeof afterAudioReset==='function') try{ afterAudioReset(); }catch(e){} }
   }
   if(ac.state==='suspended'){ resumeAt=performance.now(); try{ ac.resume().catch(()=>{}); }catch(e){} }
@@ -1389,8 +1397,52 @@ function keysVoice(m,when,dur,vel){
   o.connect(gn); gn.connect(OUT()); o.start(when);
   const v=track([o],gn,Infinity,when); release(v,when+dur); return v;
 }
+/* Echte Klavier-Klänge aus piano.js (Salamander Grand Piano V3, Alexander Holm, CC BY 3.0): je kleine Terz eine Aufnahme,
+   die Töne dazwischen werden umgestimmt. Die Datei (knapp 1 MB) wird erst nach dem Laden der Seite geholt;
+   bis die Klänge bereit sind (oder wenn die Datei fehlt), spielt der erzeugte Klavierklang. */
+let PREAL=null;
+const PIANO_GAIN=0.26;
+function loadPianoJs(){
+  if(window.BANDLAUF_PIANO||document.getElementById('pianoJs')) return;
+  const s=document.createElement('script'); s.id='pianoJs'; s.src='piano.js'; s.async=true; s.onload=()=>{ if(ac) try{ pianoReal(); }catch(e){} };
+  document.head.appendChild(s);
+}
+if(document.readyState==='complete') setTimeout(loadPianoJs,300); else addEventListener('load',()=>setTimeout(loadPianoJs,300));
+function pianoReal(){
+  if(!ac) return null;
+  if(PREAL&&PREAL.ac===ac) return PREAL.st==='ok'?PREAL:null;
+  const D=window.BANDLAUF_PIANO; if(!D||typeof D!=='object') return null;
+  const R=PREAL={ac,st:'load',b:new Map(),keys:[]}, jobs=[];
+  for(const [k,b64] of Object.entries(D)){ const m=+k; if(!/^\d+$/.test(k)||m>127||typeof b64!=='string') continue;
+    jobs.push(new Promise(res=>{
+      try{ const bin=atob(b64), u=new Uint8Array(bin.length); for(let j=0;j<bin.length;j++) u[j]=bin.charCodeAt(j);
+        const p=ac.decodeAudioData(u.buffer,buf=>{ try{ R.b.set(m,{buf,off:pianoOnset(buf)}); }catch(e){} res(); },()=>res());
+        if(p&&p.catch) p.catch(()=>res());
+      }catch(e){ res(); } })); }
+  Promise.all(jobs).then(()=>{ if(PREAL!==R) return; R.keys=[...R.b.keys()].sort((a,b)=>a-b); R.st=R.keys.length?'ok':'err'; });
+  return null;
+}
+/* MP3 hat vorn ein paar Millisekunden Stille: dort beginnen, wo der Anschlag kommt */
+function pianoOnset(buf){
+  const d=buf.getChannelData(0), n=Math.min(d.length,Math.round(buf.sampleRate*0.3)); let pk=0;
+  for(let i=0;i<n;i++) pk=Math.max(pk,Math.abs(d[i]));
+  let i=0; while(i<n&&Math.abs(d[i])<0.02*pk) i++;
+  return Math.max(0,i-Math.round(0.002*buf.sampleRate))/buf.sampleRate;
+}
+function pianoSample(R,m,when,dur,vel){
+  let s=R.keys[0]; for(const k of R.keys) if(Math.abs(k-m)<Math.abs(s-m)) s=k;
+  const S=R.b.get(s), rate=2**((m-s)/12), src=ac.createBufferSource(); src.buffer=S.buf; src.playbackRate.value=rate;
+  // leiser angeschlagen klingt auch dunkler
+  const fl=ac.createBiquadFilter(); fl.type='lowpass'; fl.Q.value=0.5; fl.frequency.value=Math.min(16000,2500*2**(Math.max(0,Math.min(1,vel))*2.5));
+  const gn=ac.createGain(); gn.gain.value=PIANO_GAIN*(0.35+0.65*vel);
+  src.connect(fl); fl.connect(gn); gn.connect(OUT()); src.start(when,S.off);
+  const v=track([src],gn,when+(S.buf.duration-S.off)/rate,when);
+  if(dur!=null) release(v,when+dur);
+  return v;
+}
 function pianoVoice(m,when,dur,vel){
   if(!okArgs(m,when)) return dummyVoice(); if(dur!=null&&!Number.isFinite(dur)) dur=0.3;
+  { const R=pianoReal(); if(R) return pianoSample(R,m,when,dur,vel); }
   const f=freq(m);
   const o=ac.createOscillator(); o.setPeriodicWave(pianoWave); o.frequency.value=f;
   const fl=ac.createBiquadFilter(); fl.type='lowpass'; fl.Q.value=0.4;
@@ -2098,9 +2150,9 @@ function n0Fallback(pc,ivs,center){ const base=pc+12*Math.round((center-pc-4)/12
 /* ---------- Klavierbegleitung, Ansicht „Klaviatur“: oben was jetzt und was gleich, darunter eine große Klaviatur ----------
    Statt des Laufbands: aktueller Akkord groß, Countdown bis zum Wechsel, ein Takt Rhythmus mit Lauflicht,
    die Akkordfolge als Kästchen, die Liedzeile. Auf den Tasten: welche drücken, mit welchem Finger, und wohin es gleich geht. */
-const PV_KEY='tastenlauf-ansicht'; let pianoView='keys', pianoFing=true, pianoEasy=false;
-try{ const o=JSON.parse(localStorage.getItem(PV_KEY)||'{}'); if(o&&o.v==='lane') pianoView='lane'; if(o&&o.f===false) pianoFing=false; if(o&&o.e===true) pianoEasy=true; }catch(e){}
-function pvSave(){ try{ localStorage.setItem(PV_KEY,JSON.stringify({v:pianoView,f:pianoFing,e:pianoEasy})); }catch(e){} }
+const PV_KEY='tastenlauf-ansicht'; let pianoView='keys', pianoFing=true;
+try{ const o=JSON.parse(localStorage.getItem(PV_KEY)||'{}'); if(o&&o.v==='lane') pianoView='lane'; if(o&&o.f===false) pianoFing=false; }catch(e){}
+function pvSave(){ try{ localStorage.setItem(PV_KEY,JSON.stringify({v:pianoView,f:pianoFing})); }catch(e){} }
 const pKeysView=()=>pianoView==='keys'&&!!song&&song.kind==='groove'&&song.timeline.length>0;
 const FINGER_NAME={1:'Daumen',2:'Zeigefinger',3:'Mittelfinger',4:'Ringfinger',5:'kleiner Finger'};
 /* Tasten eines Bereichs der Klaviatur */
@@ -2396,8 +2448,8 @@ const PIANO={
     const fr=grooveFrame(gv,n,(c,t,st,bar,i0=0,i1=n)=>{
       let G=chordGv(c,PIANO,gv,memo); if(!G){ bassHits(acc,c,t,st,n,i0,i1); return; }
       if(G.rf){ for(const x of G.rf) if(x.i>=i0&&x.i<i1) items.push({kind:'note',hand:x.hand,midi:x.midi,start:t+x.i*st,end:t+(x.i+x.len*0.92)*st,vel:x.hand==='L'?(x.i%2?0.6:0.75):(x.i%2?0.65:0.8)}); bassHits(acc,c,t,st,n,i0,i1); return; }
-      // „Leicht“: ein Akkord pro Takt, links nur der Grundton (nur wenn man selbst Klavier spielt)
-      if(pianoEasy&&INST===PIANO) G={...G,rh:G.rh.map((x,i)=>i===0?'A':'-'),lh:G.lh.map((x,i)=>i===0?'1':'-')};
+      // „Vereinfachen“: ein Akkord pro Takt, links nur der Grundton (nur wenn man selbst Klavier spielt)
+      if(INST===PIANO&&simpOn()) G={...G,rh:G.rh.map((x,i)=>i===0?'A':'-'),lh:G.lh.map((x,i)=>i===0?'1':'-')};
       // Vierklänge (7, maj7, m7): rechts nur drei Töne – Terz, Quinte, Septime. Den Grundton spielt die linke Hand.
       const third=TYPES[c.type].third, ivs=TYPES[c.type].iv, rIv=ivs.length>3?ivs.filter(i=>i!==0):ivs;
       const reg=gv.reg||'mid', v=gv.voicing==='near'?nearVoicing(c.pc,rIv,prev,REG_MID[reg]):rIv.map(i=>(reg==='low'?48:reg==='high'?72:60)+c.pc+i);
@@ -2560,7 +2612,7 @@ const PIANO={
     ['Was jetzt, was gleich','Oben steht groß der Akkord, den du gerade spielst. Rechts siehst du den nächsten – kommt er bald, zählen Punkte die Schläge bis zum Wechsel herunter. Darunter steht, welcher Finger wohin rückt.'],
     ['Rhythmus','Die Kästchen zeigen einen Takt: oben die rechte Hand (R), unten die linke (L). ■ heißt ganzer Akkord, ein Buchstabe heißt dieser Ton. Das Licht wandert mit, und die Taste leuchtet, wenn du anschlagen sollst.'],
     ['Klaviatur','Blaue Tasten spielt die rechte Hand, rosa die linke. Die Zahl ist der Finger: 1 Daumen, 2 Zeigefinger, 3 Mittelfinger, 4 Ringfinger, 5 kleiner Finger. Gestrichelte Tasten gehören zum nächsten Akkord, die Pfeile zeigen, wohin die Finger wandern.'],
-    ['Leichter spielen','In den Einstellungen: „Leicht“ spielt nur einen Akkord pro Takt und links nur den Grundton. Bei „Wer spielt?“ übst du nur rechts oder nur links – die andere Hand spielt die App. „Laufband“ zeigt die alte Ansicht mit Balken.']
+    ['Leichter spielen','„Vereinfachen“ spielt nur einen Akkord pro Takt, links nur den Grundton und nur Dur- und Moll-Akkorde. Bei „Wer spielt?“ übst du nur rechts oder nur links – die andere Hand spielt die App. „Laufband“ zeigt die alte Ansicht mit Balken.']
   ],
   helpTip:'Tipp: Spiel auf dem Bildschirm, mit der Computer-Tastatur (A bis K), mit einem Keyboard am Kabel oder am echten Klavier mit „App hört zu“.',
   art:'<svg viewBox="0 0 220 110"><g>'+[0,1,2,3,4,5,6,7].map(i=>`<rect x="${12+i*25}" y="18" width="23" height="78" rx="3" fill="${[2,4,6].includes(i)?'#f2c14e':'#f4f7f5'}"/>`).join('')+'</g><g fill="#141a17">'+[0,1,3,4,5].map(i=>`<rect x="${29+i*25}" y="18" width="14" height="46" rx="2"/>`).join('')+'</g></svg>'
@@ -5438,6 +5490,22 @@ $('back').onclick=()=>{
   stopPlayback(); for(const m of [...held.keys()]) unpress(m);
   showScreen('lib'); renderLib();
 };
+/* Lied mit einem anderen Instrument spielen: dasselbe Lied (Tempo, Tonart, Muster) bei einem anderen Instrument öffnen.
+   Klaviermelodie ohne Melodie öffnet den Melodie-Editor. „Zurück“ führt dann zu den Liedern des neuen Instruments. */
+const LIED_INSTS=['guitar','uke','piano','melody','bass','drums','voice'];
+$('liedInst').innerHTML=LIED_INSTS.map(id=>`<option value="${id}">${INSTS[id].label}</option>`).join('');
+function instUI(){
+  const S=meta&&meta.lied; $('instGroup').hidden=!S||!!ONLY; if(!S) return;
+  $('liedInst').value=INST.id;
+}
+$('liedInst').onchange=()=>{
+  const id=$('liedInst').value, S=meta&&meta.lied;
+  if(!S||!INSTS[id]||!INST||id===INST.id) return;
+  stopPlayback(); for(const m of [...held.keys()]) unpress(m);
+  try{ if(mic){ stopMic(); setMicUI(); } }catch(e){}
+  setInst(id); libTab[id]=INST===MELODY?'lieder':S.demo&&INST.lyrics?'demo':'mine';
+  openLied(S);
+};
 /* Playback eines importierten Liedes: Die Band besteht aus genau den Stimmen, die die Instrumente mit ihren
    Mustern und dem Arranger spielen – ohne das eigene Instrument. So klingt das Playback wie arrangiert. */
 const BAND_IDS=['guitar','uke','bass','piano','drums'];
@@ -5478,7 +5546,7 @@ function setSong(s,reset){
   if(reset) pos=leadPos();
   $('seek').max=song.duration.toFixed(2); $('dur').textContent=fmt(song.duration);
   $('bpmOut').textContent=(gv?gv.bpm:meta&&meta.bpm||'')+(gv&&gv.compound&&INST.meter(gv)===6||meta&&meta.kind==='melody'&&meta.src&&meta.src.meter===6?' ♩.':' BPM');
-  rebuildPractice(); layout(); renderParts(); loopSync(); updTr(); simpUI(); $('bQuickGroup').hidden=$('bTop').hidden=$('builder').hidden; $('bQuick').title=$('bTitle').textContent; $('pShare').hidden=!(meta&&meta.lied); mixApply();
+  rebuildPractice(); layout(); renderParts(); loopSync(); updTr(); simpUI(); $('bQuickGroup').hidden=$('bTop').hidden=$('builder').hidden; $('bQuick').title=$('bTitle').textContent; $('pShare').hidden=!(meta&&meta.lied); instUI(); mixApply();
   if(!reset&&was) playing=true;
 }
 
@@ -6170,16 +6238,18 @@ $('play').onclick=()=>{
   playing?stopPlayback():play();
 };
 function smallScreen(){ return innerHeight<900||innerWidth<700; }
-/* Klavierbegleitung: Ansicht, Fingersatz, Leicht – merkt sich das Gerät */
-function simpUI(){ $('simpBtn').setAttribute('aria-pressed',chordSimple);
-  const need=!!gv&&Array.isArray(gv.chords)&&gv.chords.some(c=>(c.type!=='maj'&&c.type!=='min')||hasBass(c));
+/* Vereinfachen: bei Gitarre und Ukulele nur, wenn es Akkorde zu vereinfachen gibt; beim Klavier immer (ein Akkord pro Takt) */
+function simpUI(){ const pno=INST===PIANO; $('simpBtn').setAttribute('aria-pressed',simpOn());
+  $('simpLbl').textContent=pno?'Leichter spielen':'Akkorde';
+  $('simpBtn').title=pno?'Ein Akkord pro Takt, links nur der Grundton, nur Dur- und Moll-Akkorde':'Nur Dur- und Moll-Akkorde: ohne 7, maj7 und anderen Basston';
+  const need=pno||(!!gv&&Array.isArray(gv.chords)&&gv.chords.some(c=>(c.type!=='maj'&&c.type!=='min')||hasBass(c)));
   $('simpGroup').hidden=!(need&&song&&song.kind==='groove'&&INST&&SIMP_INST.includes(INST.id)); }
-$('simpBtn').onclick=()=>{ chordSimple=!chordSimple; try{ localStorage.setItem(SIMP_KEY,chordSimple?'1':'0'); }catch(e){} simpUI();
+$('simpBtn').onclick=()=>{ if(!INST||!SIMP_INST.includes(INST.id)) return; chordSimple[INST.id]=!simpOn(); try{ localStorage.setItem(SIMP_KEY,JSON.stringify(chordSimple)); }catch(e){} simpUI();
   if(gv&&song&&song.kind==='groove'&&SIMP_INST.includes(INST.id)) rebuild(!playing&&pos<=0); };
-function pvUI(){ $('pvLane').setAttribute('aria-pressed',pianoView==='lane'); $('pvFing').setAttribute('aria-pressed',pianoFing); $('pvEasy').setAttribute('aria-pressed',pianoEasy); $('pvFing').hidden=pianoView!=='keys'; }
+/* Klavierbegleitung: Ansicht und Fingersatz – merkt sich das Gerät */
+function pvUI(){ $('pvLane').setAttribute('aria-pressed',pianoView==='lane'); $('pvFing').setAttribute('aria-pressed',pianoFing); $('pvFing').hidden=pianoView!=='keys'; }
 $('pvLane').onclick=()=>{ pianoView=pianoView==='lane'?'keys':'lane'; pvSave(); pvUI(); layout(); };
 $('pvFing').onclick=()=>{ pianoFing=!pianoFing; pvSave(); pvUI(); };
-$('pvEasy').onclick=()=>{ pianoEasy=!pianoEasy; pvSave(); pvUI(); if(gv&&song&&song.kind==='groove'&&INST===PIANO) rebuild(!playing&&pos<=0); };
 function setSettings(o){ $('player').classList.toggle('set-open',o); $('setToggle').setAttribute('aria-expanded',o); requestAnimationFrame(layout); }
 $('setToggle').onclick=()=>setSettings(!$('player').classList.contains('set-open'));
 $('restart').onclick=()=>{ if(!song) return; const was=playing; stopPlayback(); countTo=null; pos=leadPos(); finished=false; resetScore(); loopRetarget(); if(was) play(); };
@@ -7269,7 +7339,7 @@ $('presPrev').onclick=()=>{ partStep(-1); presBar(); }; $('presNext').onclick=()
 $('partPrev').onclick=()=>partStep(-1); $('partNext').onclick=()=>partStep(1);
 
 /* Nur für automatische Tests: mit localStorage „bandlauf-debug“ ist das aktuelle Lied lesbar */
-try{ if(localStorage.getItem('bandlauf-debug')) window.__bandlauf={song:()=>song,meta:()=>meta,state:()=>({pos,speed,playing,countTo,loop:loop&&{...loop},ac:ac&&ac.state,idle:acIdle,tickT:lastTickT,bg:!!bgTimer,wake:!!wakeSentinel}),ed:()=>ED,drums:()=>DREAL&&{st:DREAL.st,g:DREAL.g,n:Object.fromEntries(Object.entries(DREAL.b).map(([k,v])=>[k,v.map(b=>+b.duration.toFixed(3))]))}}; }catch(e){}
+try{ if(localStorage.getItem('bandlauf-debug')) window.__bandlauf={song:()=>song,meta:()=>meta,state:()=>({pos,speed,playing,countTo,loop:loop&&{...loop},ac:ac&&ac.state,idle:acIdle,tickT:lastTickT,bg:!!bgTimer,wake:!!wakeSentinel}),ed:()=>ED,piano:()=>PREAL&&{st:PREAL.st,n:PREAL.keys.length},drums:()=>DREAL&&{st:DREAL.st,g:DREAL.g,n:Object.fromEntries(Object.entries(DREAL.b).map(([k,v])=>[k,v.map(b=>+b.duration.toFixed(3))]))}}; }catch(e){}
 /* ---------- Start ---------- */
 renderPick();
 if(ONLY){ setInst(ONLY); showScreen('lib'); renderLib(); maybeHelp(); }

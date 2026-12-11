@@ -197,6 +197,8 @@ JavaScript) – sie braucht **kein PHP, keine Datenbank und keine Installation**
 
 ```
 index.html          die komplette App
+drums.js            Schlagzeug-Klänge (Aufnahmen)
+piano.js            Klavier-Klänge (Aufnahmen)
 fonts/              Schriften (Unbounded, Lexend) – lokal, kein Google-Abruf
 icons/              App-Symbol für Homebildschirm und Browser-Tab
 manifest.webmanifest  Name und Symbol für „Zum Startbildschirm hinzufügen“ (Android)
@@ -291,3 +293,7 @@ dem Link zum Öffnen im eigenen Tab.
 ## Lizenzen
 
 Schriften Unbounded und Lexend: SIL Open Font License 1.1 (siehe `fonts/LICENSE-*.txt`).
+
+Klavier-Klänge (`piano.js`): Salamander Grand Piano V3 von Alexander Holm, Lizenz CC BY 3.0
+(https://creativecommons.org/licenses/by/3.0/), Quelle: https://archive.org/details/SalamanderGrandPianoV3 –
+bearbeitet (eine Anschlagstärke, Mono, gekürzt, Lautstärke angeglichen).
